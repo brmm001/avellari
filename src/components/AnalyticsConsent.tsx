@@ -25,7 +25,14 @@ export function AnalyticsConsent() {
 
   const gtmId = process.env.NEXT_PUBLIC_GTM_ID;
   const gaId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
-  const clarityId = process.env.NEXT_PUBLIC_CLARITY_ID;
+  const rawClarityId =
+    process.env.NEXT_PUBLIC_CLARITY_ID !== undefined
+      ? process.env.NEXT_PUBLIC_CLARITY_ID
+      : "zqlzclrdwp";
+  const clarityId =
+    rawClarityId && rawClarityId !== "disabled" && rawClarityId !== "false"
+      ? rawClarityId
+      : "";
   const hasOptionalExternal = Boolean(gtmId || gaId || clarityId);
 
   useEffect(() => {

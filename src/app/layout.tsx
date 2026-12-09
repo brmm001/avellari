@@ -28,9 +28,10 @@ export const metadata: Metadata = {
   description:
     "Simule a antecipação dos seus plantões e honorários médicos sem cadastro inicial. Confira as condições estimadas e envie sua solicitação online pela Avellari.",
   verification: {
-    ...(process.env.GOOGLE_SITE_VERIFICATION
-      ? { google: process.env.GOOGLE_SITE_VERIFICATION }
-      : {}),
+    google: (
+      process.env.GOOGLE_SITE_VERIFICATION ||
+      "1nVLemisWc4Nqj6brmjvHPbZ9w5F3dRReovS8WoKARM"
+    ).replace(/^google-site-verification=/i, ""),
     ...(process.env.BING_SITE_VERIFICATION
       ? { other: { "msvalidate.01": process.env.BING_SITE_VERIFICATION } }
       : {}),

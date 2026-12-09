@@ -685,7 +685,10 @@ export function AnticipationFlow({
       `Olá! Acabei de enviar minha solicitação na Avellari (Protocolo ${confirmation.protocol}).`
     );
     return (
-      <div className="border border-[#12382F]/18 bg-[#FFFFFF] p-6 sm:p-8">
+      <div
+        data-clarity-mask="true"
+        className="border border-[#12382F]/18 bg-[#FFFFFF] p-6 sm:p-8"
+      >
         <div className="flex items-center gap-2.5 text-[#12382F]">
           <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#12382F] text-[#C4A875]">
             <Check className="h-4 w-4" />
@@ -1041,7 +1044,11 @@ export function AnticipationFlow({
       {/* STEP 2 — IDENTIFICATION & PAYER (IN-PLACE PROGRESSIVE FORM)         */}
       {/* =================================================================== */}
       {step === 2 && (
-        <form onSubmit={handleStep2Continue} className="space-y-4">
+        <form
+          onSubmit={handleStep2Continue}
+          data-clarity-mask="true"
+          className="space-y-4"
+        >
           {/* Honeypot field */}
           <input
             type="text"
@@ -1295,7 +1302,11 @@ export function AnticipationFlow({
       {/* STEP 3 — PROOF, RECEIVABLES, UPLOAD & FINAL SUBMISSION              */}
       {/* =================================================================== */}
       {step === 3 && (
-        <form onSubmit={handleFinalSubmit} className="space-y-5">
+        <form
+          onSubmit={handleFinalSubmit}
+          data-clarity-mask="true"
+          className="space-y-5"
+        >
           <div>
             <h2 className="font-editorial text-2xl font-semibold text-[#12382F]">
               Comprovação e conclusão
