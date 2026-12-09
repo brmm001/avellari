@@ -4,7 +4,7 @@ import {
   mulDivRoundHalfUp,
   type PricingRuleInput,
 } from "../src/lib/financial-engine";
-import { isValidCNPJ, isValidCPF, maskCPF } from "../src/lib/validators";
+import { isValidCNPJ, isValidCPF, KANBAN_STATUSES, maskCPF } from "../src/lib/validators";
 import { generateTotpCode, generateTotpSecret, verifyTotpCode } from "../src/lib/totp";
 import {
   computeReceivableDedupKey,
@@ -89,6 +89,7 @@ describe("Validators & Cryptography & MFA", () => {
 
     expect(isValidCNPJ("11222333000181")).toBe(true);
     expect(isValidCNPJ("11222333000182")).toBe(false);
+    expect(KANBAN_STATUSES).toHaveLength(12);
   });
 
   it("encrypts/decrypts sensitive PII with AES-256-GCM and redacts logs", () => {

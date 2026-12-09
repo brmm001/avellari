@@ -394,7 +394,7 @@ export default function AdminPanelPage() {
                 </div>
               )}
 
-              {/* SOLICITAÇÕES — 13-STAGE KANBAN PIPELINE */}
+              {/* SOLICITAÇÕES — 12-STAGE KANBAN PIPELINE */}
               {section === "solicitacoes" && (
                 <div className="space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-3 border border-[#12382F]/14 bg-[#FFFFFF] p-3.5 text-xs">
@@ -432,7 +432,7 @@ export default function AdminPanelPage() {
                             : "text-[#171B1D]"
                         }`}
                       >
-                        Kanban (13 etapas)
+                        Kanban ({KANBAN_STATUSES.length} etapas)
                       </button>
                       <button
                         type="button"
@@ -451,8 +451,11 @@ export default function AdminPanelPage() {
                   {viewMode === "kanban" ? (
                     <div className="flex gap-3 overflow-x-auto pb-4">
                       {KANBAN_STATUSES.map((colStatus) => {
-                        const cards = solicitations.filter(
-                          (s) => s.status === colStatus
+                        const cards = solicitations.filter((s) =>
+                          colStatus === "OFFER_AVAILABLE"
+                            ? s.status === "OFFER_AVAILABLE" ||
+                              s.status === "AWAITING_SIGNATURE"
+                            : s.status === colStatus
                         );
                         return (
                           <div
