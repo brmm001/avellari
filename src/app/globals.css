@@ -1,0 +1,54 @@
+@import "tailwindcss";
+
+:root {
+  --av-imperial: #12382F;
+  --av-deep: #0B241E;
+  --av-champagne: #C4A875;
+  --av-ivory: #F4F1EA;
+  --av-graphite: #171B1D;
+  --av-white: #FFFFFF;
+  --av-hairline: rgba(18, 56, 47, 0.14);
+  --av-hairline-strong: rgba(18, 56, 47, 0.26);
+  --av-muted: #55615D;
+}
+
+@theme inline {
+  --color-imperial: var(--av-imperial);
+  --color-deep: var(--av-deep);
+  --color-champagne: var(--av-champagne);
+  --color-ivory: var(--av-ivory);
+  --color-graphite: var(--av-graphite);
+  --font-serif: var(--font-cormorant), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-jakarta), -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--av-ivory);
+  color: var(--av-graphite);
+}
+
+body {
+  font-family: var(--font-jakarta), -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--av-ivory);
+  color: var(--av-graphite);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.font-editorial {
+  font-family: var(--font-cormorant), Georgia, "Times New Roman", serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom hairline focus styling for quiet private-banking controls */
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--av-champagne);
+  outline-offset: 1px;
+}
