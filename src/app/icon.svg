@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="avellari">
+  <rect width="64" height="64" rx="12" fill="#12382F" />
+  <rect
+    x="4.5"
+    y="4.5"
+    width="55"
+    height="55"
+    rx="8.5"
+    fill="none"
+    stroke="#C4A875"
+    stroke-opacity="0.45"
+    stroke-width="1.25"
+  />
+  <text
+    x="29"
+    y="46"
+    text-anchor="middle"
+    font-family="Georgia, 'Times New Roman', serif"
+    font-size="42"
+    font-weight="600"
+    fill="#F4F1EA"
+  >a</text>
+  <circle cx="46.5" cy="42.5" r="3.4" fill="#C4A875" />
+</svg>
