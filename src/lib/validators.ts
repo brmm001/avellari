@@ -190,6 +190,40 @@ export function parseBRLToCents(input: string): number {
   return Number.parseInt(digits, 10);
 }
 
+/**
+ * Parses natural Brazilian currency input into exact integer centavos:
+ * - "5000" -> 500_000 (R$ 5.000,00)
+ * - "5.000" -> 500_000 (R$ 5.000,00)
+ * - "5.000,50" -> 500_050 (R$ 5.000,50)
+ * - "5000,5" -> 500_050 (R$ 5.000,50)
+ * - "5000.50" -> 500_050 (R$ 5.000,50)
+ */
+export function parseNaturalBRLToCents(raw: string): number {
+  const cleaned = raw.replace(/[^\d.,]/g, "").trim();
+  if (!cleaned) return 0;
+
+  let normalized = cleaned;
+  if (cleaned.includes(",")) {
+    const parts = cleaned.split(",");
+    const intPart = parts[0].replace(/\./g, "") || "0";
+    const decPart = (parts[1] || "").replace(/\D/g, "").slice(0, 2).padEnd(2, "0");
+    return Number.parseInt(intPart, 10) * 100 + Number.parseInt(decPart, 10);
+  }
+
+  // No comma: check if a single dot with 1-2 decimal digits (e.g., "5000.50")
+  const dotMatch = cleaned.match(/^(\d+)\.(\d{1,2})$/);
+  if (dotMatch) {
+    const intPart = Number.parseInt(dotMatch[1], 10);
+    const decPart = Number.parseInt(dotMatch[2].padEnd(2, "0"), 10);
+    return intPart * 100 + decPart;
+  }
+
+  // Otherwise dots are Brazilian thousands separators (e.g., "5.000" -> 5000 reais)
+  normalized = cleaned.replace(/\./g, "");
+  if (!normalized) return 0;
+  return Number.parseInt(normalized, 10) * 100;
+}
+
 export function formatDateBR(isoDate: string | Date): string {
   const str =
     isoDate instanceof Date

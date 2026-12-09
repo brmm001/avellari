@@ -1,5 +1,6 @@
 import React from "react";
 import Link from "next/link";
+import type { Metadata } from "next";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { AnticipationFlow } from "@/components/AnticipationFlow";
@@ -8,6 +9,32 @@ import {
   ScrollToSimulatorButton,
   type FaqItem,
 } from "@/components/FaqAccordion";
+import { JsonLd } from "@/components/JsonLd";
+import {
+  buildFaqSchema,
+  buildGraphJsonLd,
+  buildPageMetadata,
+  buildServiceSchema,
+  buildWebPageSchema,
+} from "@/lib/seo";
+import { FREE_TOOLS } from "@/lib/tools-data";
+import { INSIGHTS_ARTICLES } from "@/lib/insights-data";
+
+export const metadata: Metadata = buildPageMetadata({
+  title: "Antecipação de Plantões Médicos | Simule Online | Avellari",
+  description:
+    "Simule a antecipação dos seus plantões e honorários médicos sem cadastro inicial. Confira as condições estimadas e envie sua solicitação online pela Avellari.",
+  path: "/",
+  keywords: [
+    "antecipação de plantões médicos",
+    "antecipação de plantão médico",
+    "adiantamento de plantão",
+    "antecipação de honorários médicos",
+    "recebíveis médicos",
+    "simulação de antecipação de plantão",
+    "avellari",
+  ],
+});
 
 const FAQ_ITEMS: FaqItem[] = [
   {
@@ -33,7 +60,7 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     question: "Quais documentos são necessários?",
     answer:
-      "Podem ser enviados nota fiscal, demonstrativo de pagamento, escala de plantões, comprovante de realização ou contrato de prestação de serviços. Se não estiver com os arquivos no momento, é possível enviar a pré-solicitação e complementar depois. Nunca solicitamos dados clínicos ou prontuários de pacientes.",
+      "Podem ser enviados nota fiscal (NFSe), demonstrativo de pagamento, escala de plantões, comprovante de realização ou contrato de prestação de serviços. Se não estiver com os arquivos no momento, é possível enviar a pré-solicitação e complementar depois. Nunca solicitamos dados clínicos ou prontuários de pacientes.",
   },
   {
     question: "Quando vou receber?",
@@ -53,36 +80,58 @@ const FAQ_ITEMS: FaqItem[] = [
 ];
 
 export default function HomePage() {
+  const jsonLd = buildGraphJsonLd([
+    buildWebPageSchema({
+      path: "/",
+      name: "Antecipação de Plantões Médicos | Simule Online | Avellari",
+      description:
+        "Simule a antecipação dos seus plantões e honorários médicos sem cadastro inicial. Confira as condições estimadas e envie sua solicitação online pela Avellari.",
+      datePublished: "2026-12-09",
+      dateModified: "2026-12-09",
+    }),
+    buildServiceSchema({
+      path: "/",
+      name: "Antecipação de Recebíveis de Plantões e Honorários Médicos",
+      description:
+        "Plataforma tecnológica para simulação, validação documental e originação de antecipação de recebíveis de plantões e honorários médicos junto a parceiros financeiros autorizados.",
+      serviceType: "Originação de antecipação de recebíveis médicos",
+      audience: "Médicos Pessoa Física, Médicos Pessoa Jurídica e Empresas Médicas no Brasil",
+    }),
+    buildFaqSchema(FAQ_ITEMS),
+  ]);
+
   return (
     <div className="flex min-h-screen flex-col bg-[#F4F1EA]">
+      <JsonLd data={jsonLd} />
       <Header />
 
       <main className="flex-1">
         {/* ================================================================ */}
-        {/* HERO — THE SIMULATOR IS IMMEDIATELY VISIBLE ABOVE THE FOLD       */}
+        {/* HERO — SIMULATOR IMMEDIATELY VISIBLE ABOVE THE FOLD              */}
         {/* ================================================================ */}
         <section className="mx-auto max-w-6xl px-4 pb-14 pt-6 sm:px-6 lg:px-8 lg:pb-24 lg:pt-14">
           <div className="grid items-start gap-8 lg:grid-cols-12 lg:gap-12">
-            {/* Left column (Desktop) / Compact header above simulator (Mobile) */}
-            <div className="lg:col-span-6 lg:pt-6">
+            <div className="lg:col-span-6 lg:pt-5">
               <p className="hidden text-[11px] font-semibold uppercase tracking-[0.2em] text-[#12382F]/75 sm:block">
-                Inteligência financeira para médicos
+                Avellari · Inteligência financeira para médicos
               </p>
 
-              <h1 className="font-editorial text-[2rem] font-semibold leading-[1.06] tracking-[-0.01em] text-[#12382F] sm:mt-4 sm:text-5xl lg:text-[3.65rem]">
-                12 horas trabalhando.{" "}
+              <h1 className="font-editorial text-[2rem] font-semibold leading-[1.06] tracking-[-0.01em] text-[#12382F] sm:mt-3 sm:text-5xl lg:text-[3.5rem]">
+                Antecipe seus plantões médicos{" "}
                 <span className="italic font-normal text-[#171B1D]">
-                  60 dias esperando?
+                  e receba antes
                 </span>
               </h1>
 
-              <p className="mt-3 max-w-lg text-sm leading-relaxed text-[#55615D] sm:mt-5 sm:text-base">
-                Antecipe os honorários dos seus plantões realizados e tenha
-                liberdade para receber antes.
+              <p className="mt-3 max-w-lg text-sm leading-relaxed text-[#55615D] sm:mt-4 sm:text-base">
+                <strong className="font-semibold text-[#171B1D]">
+                  12 horas trabalhando. 60 dias esperando?
+                </strong>{" "}
+                Simule a antecipação dos honorários dos seus plantões realizados
+                sem cadastro prévio e envie sua solicitação em minutos.
               </p>
 
-              {/* Editorial signature line — desktop only to keep mobile ultra-tight above fold */}
-              <div className="mt-10 hidden border-t border-[#12382F]/14 pt-6 lg:block">
+              <div className="mt-9 hidden border-t border-[#12382F]/14 pt-6 lg:block">
                 <p className="font-editorial text-lg italic text-[#12382F]">
                   Seu trabalho. Seu dinheiro. Seu tempo.
                 </p>
@@ -115,7 +164,6 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* Right column — Interactive Simulator & Progressive In-Place Flow */}
             <div className="lg:col-span-6">
               <AnticipationFlow />
             </div>
@@ -123,60 +171,129 @@ export default function HomePage() {
         </section>
 
         {/* ================================================================ */}
-        {/* COMO FUNCIONA (Section 17)                                       */}
+        {/* COMO FUNCIONA + O QUE É ANTECIPAÇÃO (GEO/AEO EXTRACTABLE)        */}
         {/* ================================================================ */}
         <section
           id="como-funciona"
           className="border-t border-[#12382F]/12 bg-[#FFFFFF] py-16 sm:py-20"
         >
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#C4A875]">
-              Como funciona
-            </p>
-            <h2 className="font-editorial mt-2 text-3xl font-semibold text-[#12382F] sm:text-4xl">
-              Entrou. Simulou. Solicitou.
-            </h2>
-
-            <div className="mt-10 grid gap-8 border-t border-[#12382F]/12 pt-8 md:grid-cols-3">
-              <div>
-                <span className="font-editorial text-3xl font-semibold text-[#C4A875]">
-                  01
-                </span>
-                <h3 className="mt-3 text-base font-semibold text-[#171B1D]">
-                  Simule sua antecipação.
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#55615D]">
-                  Informe o valor dos plantões já realizados e a data prevista
-                  de pagamento. Veja na hora a estimativa de custos e valor
-                  líquido.
+            <div className="grid gap-10 lg:grid-cols-12">
+              <div className="lg:col-span-5">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#C4A875]">
+                  O que é e como funciona
                 </p>
+                <h2 className="font-editorial mt-2 text-3xl font-semibold text-[#12382F] sm:text-4xl">
+                  Entrou. Simulou. Solicitou.
+                </h2>
+                <p className="mt-3 text-sm leading-relaxed text-[#55615D]">
+                  A antecipação de plantões médicos permite converter honorários
+                  de serviços já executados (previstos para 15 a 90 dias) em
+                  liquidez antecipada por meio de cessão de crédito junto a
+                  parceiros financeiros autorizados.
+                </p>
+                <Link
+                  href="/como-funciona"
+                  className="mt-4 inline-block text-xs font-semibold text-[#12382F] underline underline-offset-4"
+                >
+                  Ver guia completo de como funciona →
+                </Link>
               </div>
 
+              <div className="grid gap-6 sm:grid-cols-3 lg:col-span-7">
+                <div className="border-t border-[#12382F]/14 pt-4">
+                  <span className="font-editorial text-3xl font-semibold text-[#C4A875]">
+                    01
+                  </span>
+                  <h3 className="mt-2 text-sm font-semibold text-[#171B1D]">
+                    Simule sua antecipação.
+                  </h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-[#55615D]">
+                    Informe valor e data prevista de recebimento e veja deságio,
+                    tributos estimados e valor líquido na hora.
+                  </p>
+                </div>
+                <div className="border-t border-[#12382F]/14 pt-4">
+                  <span className="font-editorial text-3xl font-semibold text-[#C4A875]">
+                    02
+                  </span>
+                  <h3 className="mt-2 text-sm font-semibold text-[#171B1D]">
+                    Envie sua solicitação.
+                  </h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-[#55615D]">
+                    Informe pagador, modalidade (PF ou PJ) e comprovantes sem
+                    sair da mesma tela — ou envie pré-solicitação e complemente depois.
+                  </p>
+                </div>
+                <div className="border-t border-[#12382F]/14 pt-4">
+                  <span className="font-editorial text-3xl font-semibold text-[#C4A875]">
+                    03
+                  </span>
+                  <h3 className="mt-2 text-sm font-semibold text-[#171B1D]">
+                    Receba após aprovação.
+                  </h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-[#55615D]">
+                    Após validação do recebível e aprovação do parceiro
+                    financeiro, você revisa a oferta definitiva, assina pelo
+                    celular e recebe em conta titular.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Structured GEO Reference Grid: Quem pode, Recebíveis, Custos, Diferença entre etapas */}
+            <div className="mt-14 grid gap-6 border-t border-[#12382F]/12 pt-10 md:grid-cols-2 lg:grid-cols-4 text-xs">
               <div>
-                <span className="font-editorial text-3xl font-semibold text-[#C4A875]">
-                  02
-                </span>
-                <h3 className="mt-3 text-base font-semibold text-[#171B1D]">
-                  Envie sua solicitação.
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#55615D]">
-                  Preencha apenas os dados essenciais, indique o pagador e anexe
-                  seus comprovantes pelo celular ou computador — sem sair da
-                  mesma tela.
+                <h3 className="font-semibold text-[#12382F]">Quem pode solicitar</h3>
+                <p className="mt-2 leading-relaxed text-[#55615D]">
+                  Médicos com CRM ativo atuando como{" "}
+                  <Link href="/antecipacao-para-medicos-pj" className="underline text-[#12382F]">
+                    Pessoa Jurídica (PJ)
+                  </Link>{" "}
+                  ou{" "}
+                  <Link href="/antecipacao-para-medicos-autonomos" className="underline text-[#12382F]">
+                    autônomo (PF)
+                  </Link>{" "}
+                  com serviços já prestados a hospitais, clínicas, cooperativas ou gestoras.
                 </p>
               </div>
-
               <div>
-                <span className="font-editorial text-3xl font-semibold text-[#C4A875]">
-                  03
-                </span>
-                <h3 className="mt-3 text-base font-semibold text-[#171B1D]">
-                  Receba após aprovação e contratação.
+                <h3 className="font-semibold text-[#12382F]">Recebíveis e documentos</h3>
+                <p className="mt-2 leading-relaxed text-[#55615D]">
+                  Analisamos plantões, honorários e{" "}
+                  <Link href="/antecipacao-de-nota-fiscal-medica" className="underline text-[#12382F]">
+                    NFSe médicas
+                  </Link>
+                  . Aceitamos nota fiscal, escala, demonstrativo ou contrato —{" "}
+                  <Link href="/documentos-necessarios" className="underline text-[#12382F]">
+                    nunca prontuários de pacientes
+                  </Link>
+                  .
+                </p>
+              </div>
+              <div>
+                <h3 className="font-semibold text-[#12382F]">Cálculo de custos e aprovação</h3>
+                <p className="mt-2 leading-relaxed text-[#55615D]">
+                  O deságio é proporcional ao prazo e ao perfil do pagador, com
+                  tributos exibidos separadamente.{" "}
+                  <Link href="/taxas-e-condicoes" className="underline text-[#12382F]">
+                    Veja a metodologia de cálculo
+                  </Link>{" "}
+                  antes de decidir.
+                </p>
+              </div>
+              <div>
+                <h3 className="font-semibold text-[#12382F]">
+                  Simulação ≠ Contratação
                 </h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#55615D]">
-                  Após validação do recebível e aprovação do parceiro financeiro,
-                  você revisa a oferta definitiva, assina eletronicamente pelo
-                  celular e recebe em sua conta titular.
+                <p className="mt-2 leading-relaxed text-[#55615D]">
+                  A simulação é estimativa; a solicitação inicia a verificação;
+                  a contratação só ocorre quando você aceita e assina
+                  eletronicamente a oferta definitiva.{" "}
+                  <Link href="/seguranca" className="underline text-[#12382F]">
+                    Segurança e LGPD
+                  </Link>
+                  .
                 </p>
               </div>
             </div>
@@ -184,7 +301,7 @@ export default function HomePage() {
         </section>
 
         {/* ================================================================ */}
-        {/* BENEFÍCIOS (Section 17)                                          */}
+        {/* BENEFÍCIOS                                                       */}
         {/* ================================================================ */}
         <section className="border-t border-[#12382F]/12 bg-[#F4F1EA] py-16 sm:py-20">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
@@ -241,7 +358,7 @@ export default function HomePage() {
         </section>
 
         {/* ================================================================ */}
-        {/* PARA EMPRESAS MÉDICAS (Section 17)                               */}
+        {/* PARA EMPRESAS MÉDICAS                                            */}
         {/* ================================================================ */}
         <section
           id="para-empresas"
@@ -258,11 +375,11 @@ export default function HomePage() {
                   calendário de pagamentos.
                 </h2>
                 <p className="mt-4 text-sm leading-relaxed text-[#55615D] sm:text-base">
-                  Hospitais, clínicas, cooperativas e empresas de gestão de
-                  escalas podem confirmar plantões realizados em lote pelo
-                  Painel das Empresas. Os médicos vinculados visualizam seus
-                  recebíveis validados automaticamente e escolhem, de forma
-                  totalmente opcional, se desejam antecipar.
+                  Hospitais, clínicas, cooperativas e gestoras de escalas
+                  confirmam plantões realizados em lote pelo Painel das
+                  Empresas. Os médicos vinculados visualizam seus recebíveis
+                  validados automaticamente e escolhem livremente se desejam
+                  antecipar.
                 </p>
                 <div className="mt-6 flex flex-wrap gap-3">
                   <Link
@@ -272,10 +389,16 @@ export default function HomePage() {
                     Acessar Painel das Empresas
                   </Link>
                   <Link
-                    href="/antecipacao-para-empresas-medicas"
-                    className="border border-[#12382F]/25 px-6 py-3 text-sm font-medium text-[#12382F] transition-colors hover:border-[#12382F]"
+                    href="/para-hospitais"
+                    className="border border-[#12382F]/25 px-5 py-3 text-sm font-medium text-[#12382F] hover:border-[#12382F]"
                   >
-                    Conhecer detalhes
+                    Para hospitais
+                  </Link>
+                  <Link
+                    href="/para-gestoras-de-plantoes"
+                    className="border border-[#12382F]/25 px-5 py-3 text-sm font-medium text-[#12382F] hover:border-[#12382F]"
+                  >
+                    Para gestoras de plantões
                   </Link>
                 </div>
               </div>
@@ -303,19 +426,111 @@ export default function HomePage() {
         </section>
 
         {/* ================================================================ */}
-        {/* PERGUNTAS FREQUENTES (Section 17)                                */}
+        {/* FERRAMENTAS GRATUITAS & AVELLARI INSIGHTS (INTERNAL LINKING)     */}
+        {/* ================================================================ */}
+        <section className="border-t border-[#12382F]/12 bg-[#F4F1EA] py-16">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-12">
+            <div>
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                <div>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#C4A875]">
+                    Ferramentas gratuitas
+                  </p>
+                  <h2 className="font-editorial mt-1 text-3xl font-semibold text-[#12382F]">
+                    Calculadoras financeiras para médicos
+                  </h2>
+                </div>
+                <Link
+                  href="/ferramentas"
+                  className="text-xs font-semibold text-[#12382F] underline underline-offset-4"
+                >
+                  Ver todas as 10 calculadoras →
+                </Link>
+              </div>
+              <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {FREE_TOOLS.slice(1, 5).map((tool) => (
+                  <Link
+                    key={tool.slug}
+                    href={tool.path}
+                    className="border border-[#12382F]/14 bg-[#FFFFFF] p-4 transition-colors hover:border-[#12382F]"
+                  >
+                    <p className="text-sm font-semibold text-[#12382F]">
+                      {tool.shortName}
+                    </p>
+                    <p className="mt-1.5 text-xs leading-relaxed text-[#55615D]">
+                      {tool.summary}
+                    </p>
+                  </Link>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                <div>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#C4A875]">
+                    Avellari Insights
+                  </p>
+                  <h2 className="font-editorial mt-1 text-3xl font-semibold text-[#12382F]">
+                    Guias sobre recebíveis e finanças médicas
+                  </h2>
+                </div>
+                <div className="flex gap-4 text-xs font-semibold text-[#12382F]">
+                  <Link href="/glossario" className="underline underline-offset-4">
+                    Glossário (24 termos)
+                  </Link>
+                  <Link href="/insights" className="underline underline-offset-4">
+                    Todos os artigos →
+                  </Link>
+                </div>
+              </div>
+              <div className="mt-6 grid gap-4 md:grid-cols-3">
+                {INSIGHTS_ARTICLES.slice(0, 3).map((art) => (
+                  <Link
+                    key={art.slug}
+                    href={`/insights/${art.slug}`}
+                    className="border border-[#12382F]/14 bg-[#FFFFFF] p-5 transition-colors hover:border-[#12382F]"
+                  >
+                    <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#C4A875]">
+                      {art.category}
+                    </span>
+                    <h3 className="mt-2 text-sm font-semibold text-[#12382F]">
+                      {art.title}
+                    </h3>
+                    <p className="mt-2 text-xs leading-relaxed text-[#55615D]">
+                      {art.summary}
+                    </p>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ================================================================ */}
+        {/* PERGUNTAS FREQUENTES                                             */}
         {/* ================================================================ */}
         <section
           id="faq"
-          className="border-t border-[#12382F]/12 bg-[#F4F1EA] py-16 sm:py-20"
+          className="border-t border-[#12382F]/12 bg-[#FFFFFF] py-16 sm:py-20"
         >
           <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#C4A875]">
-              Perguntas frequentes
-            </p>
-            <h2 className="font-editorial mt-2 text-3xl font-semibold text-[#12382F] sm:text-4xl">
-              Respostas diretas sobre como antecipar.
-            </h2>
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#C4A875]">
+                  Perguntas frequentes
+                </p>
+                <h2 className="font-editorial mt-2 text-3xl font-semibold text-[#12382F] sm:text-4xl">
+                  Respostas diretas sobre como antecipar.
+                </h2>
+              </div>
+              <Link
+                href="/perguntas-frequentes"
+                className="text-xs font-semibold text-[#12382F] underline underline-offset-4"
+              >
+                Central completa de dúvidas →
+              </Link>
+            </div>
 
             <div className="mt-8">
               <FaqAccordion items={FAQ_ITEMS} />
@@ -324,7 +539,7 @@ export default function HomePage() {
         </section>
 
         {/* ================================================================ */}
-        {/* CHAMADA FINAL (Section 17)                                       */}
+        {/* CHAMADA FINAL                                                    */}
         {/* ================================================================ */}
         <section className="border-t border-[#12382F]/12 bg-[#12382F] py-16 text-[#F4F1EA] sm:py-20">
           <div className="mx-auto flex max-w-4xl flex-col items-center px-4 text-center sm:px-6">

@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Plus_Jakarta_Sans } from "next/font/google";
+import { AnalyticsConsent } from "@/components/AnalyticsConsent";
+import { SITE_URL } from "@/lib/entity";
 import "./globals.css";
 
 const cormorant = Cormorant_Garamond({
@@ -18,30 +20,25 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"
-  ),
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: "avellari — Antecipação de Plantões e Honorários Médicos",
-    template: "%s | avellari",
+    default: "Antecipação de Plantões Médicos | Simule Online | Avellari",
+    template: "%s",
   },
   description:
-    "Seu trabalho. Seu dinheiro. Seu tempo. Inteligência financeira para médicos: simule e solicite a antecipação de honorários de plantões realizados sem burocracia.",
-  keywords: [
-    "antecipação de plantões médicos",
-    "antecipação de honorários médicos",
-    "antecipação de nota fiscal médica",
-    "antecipação de recebíveis médicos PJ",
-    "fintech para médicos",
-    "avellari",
-  ],
-  openGraph: {
-    type: "website",
-    locale: "pt_BR",
-    siteName: "avellari",
-    title: "avellari — Inteligência financeira para médicos",
-    description:
-      "12 horas trabalhando. 60 dias esperando? Simule e solicite a antecipação dos seus plantões realizados em minutos.",
+    "Simule a antecipação dos seus plantões e honorários médicos sem cadastro inicial. Confira as condições estimadas e envie sua solicitação online pela Avellari.",
+  verification: {
+    ...(process.env.GOOGLE_SITE_VERIFICATION
+      ? { google: process.env.GOOGLE_SITE_VERIFICATION }
+      : {}),
+    ...(process.env.BING_SITE_VERIFICATION
+      ? { other: { "msvalidate.01": process.env.BING_SITE_VERIFICATION } }
+      : {}),
+  },
+  alternates: {
+    types: {
+      "application/rss+xml": `${SITE_URL}/rss.xml`,
+    },
   },
 };
 
@@ -60,6 +57,7 @@ export default function RootLayout({
     <html lang="pt-BR" className={`${cormorant.variable} ${jakarta.variable}`}>
       <body className="min-h-screen bg-[#F4F1EA] text-[#171B1D] antialiased selection:bg-[#12382F] selection:text-[#F4F1EA]">
         {children}
+        <AnalyticsConsent />
       </body>
     </html>
   );

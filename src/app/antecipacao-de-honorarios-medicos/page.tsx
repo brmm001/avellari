@@ -1,31 +1,61 @@
 import type { Metadata } from "next";
-import { SeoLandingTemplate } from "@/components/SeoLandingTemplate";
+import { CommercialPageTemplate } from "@/components/CommercialPageTemplate";
+import { buildPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Antecipação de Honorários Médicos",
+export const metadata: Metadata = buildPageMetadata({
+  title: "Antecipação de Honorários Médicos | Simule Online | Avellari",
   description:
-    "Tenha previsibilidade no seu fluxo de caixa antecipando honorários médicos de procedimentos, consultas e plantões já prestados.",
-};
+    "Antecipe honorários médicos de plantões, procedimentos e consultas já realizados. Simulação online transparente para médicos PF e PJ pela Avellari.",
+  path: "/antecipacao-de-honorarios-medicos",
+});
 
-export default function Page() {
+export default function HonorariosMedicosPage() {
   return (
-    <SeoLandingTemplate
-      config={{
-        eyebrow: "Antecipação de honorários médicos",
-        title: "Previsibilidade financeira para seus honorários médicos.",
-        subtitle:
-          "Transforme honorários de serviços já executados em liquidez imediata, com condições transparentes e assinatura eletrônica pelo celular.",
-        paragraphs: [
-          "Prazos extensos de faturamento e repasse em hospitais, clínicas e cooperativas não precisam imobilizar o seu planejamento pessoal ou patrimonial.",
-          "Na Avellari, você simula gratuitamente, envia os comprovantes disponíveis e acompanha cada etapa por link seguro autenticado.",
-        ],
-        bullets: [
-          "Análise estruturada sobre serviços médicos já realizados.",
-          "Atendimento especializado em profissionais da saúde.",
-          "Zero exposição de dados clínicos ou prontuários de pacientes.",
-          "Pagamento direto pelo parceiro financeiro em conta de mesma titularidade.",
-        ],
-      }}
+    <CommercialPageTemplate
+      path="/antecipacao-de-honorarios-medicos"
+      eyebrow="Antecipação de honorários médicos"
+      h1="Previsibilidade financeira para seus honorários médicos"
+      subtitle="Transforme honorários de plantões, procedimentos e atendimentos já executados em caixa antecipado com transparência total antes de qualquer aceite."
+      serviceName="Antecipação de Honorários Médicos"
+      serviceType="Originação de cessão de honorários médicos"
+      audience="Médicos especialistas, clínicos e cirurgiões (PF e PJ)"
+      breadcrumb={[
+        { name: "Início", path: "/" },
+        { name: "Antecipação de honorários médicos", path: "/antecipacao-de-honorarios-medicos" },
+      ]}
+      sections={[
+        {
+          heading: "Quais honorários médicos podem ser analisados?",
+          directAnswer:
+            "Podem ser submetidos à análise honorários de serviços médicos comprovadamente já prestados a hospitais, clínicas, cooperativas e empresas gestoras de saúde, com previsão de pagamento definida.",
+          bullets: [
+            "Plantões médicos diurnos, noturnos e de sobreaviso já cumpridos.",
+            "Honorários de procedimentos, visitas hospitalares e consultas faturadas via clínica ou cooperativa.",
+            "Notas fiscais de serviços médicos (NFSe) ou demonstrativos de produção fechados.",
+          ],
+        },
+        {
+          heading: "Como funciona a validação sem expor pacientes?",
+          directAnswer:
+            "A análise utiliza exclusivamente documentos administrativos e fiscais (NFSe, demonstrativo de repasse, escala fechada ou contrato). Jamais solicitamos prontuários ou dados clínicos de pacientes.",
+          paragraphs: [
+            "Todo documento enviado é armazenado em cofre S3 privado com acesso restrito por links temporários autenticados.",
+          ],
+        },
+      ]}
+      faq={[
+        {
+          question: "Posso antecipar honorários de mais de uma clínica ou hospital?",
+          answer:
+            "Sim. Você pode enviar solicitações para diferentes pagadores e acompanhar todas as operações em andamento no Painel do Médico.",
+        },
+      ]}
+      relatedLinks={[
+        { label: "Nota fiscal médica (NFSe)", href: "/antecipacao-de-nota-fiscal-medica", desc: "Antecipe NFSe médica em PDF ou XML." },
+        { label: "Para médicos PJ", href: "/antecipacao-para-medicos-pj", desc: "Operação voltada a empresas médicas PJ." },
+        { label: "Calculadora de hora médica", href: "/ferramentas/calculadora-hora-medica", desc: "Calcule o valor real da sua hora." },
+        { label: "Glossário financeiro médico", href: "/glossario", desc: "Entenda deságio, glosa e cessão." },
+      ]}
     />
   );
 }

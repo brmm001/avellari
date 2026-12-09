@@ -951,3 +951,233 @@ export const rateLimitBuckets = pgTable("rate_limit_buckets", {
   count: integer("count").notNull().default(0),
   resetAt: timestamp("reset_at", { withTimezone: true }).notNull(),
 });
+
+// ============================================================================
+// 8. CMS EDITORIAL, SEO/GEO INTELLIGENCE, INDEXNOW, RESEARCH & ATTRIBUTION
+// ============================================================================
+
+export const editorialArticles = pgTable(
+  "editorial_articles",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    slug: text("slug").notNull(),
+    title: text("title").notNull(),
+    summary: text("summary").notNull(),
+    category: text("category").notNull(),
+    clusterKey: text("cluster_key").notNull(),
+    contentMarkdown: text("content_markdown").notNull(),
+    sourcesJson: jsonb("sources_json")
+      .$type<Array<{ title: string; url: string; publisher: string }>>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+    relatedPathsJson: jsonb("related_paths_json")
+      .$type<string[]>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+    metaTitle: text("meta_title"),
+    metaDescription: text("meta_description"),
+    authorName: text("author_name").notNull().default("Equipe Editorial Avellari"),
+    reviewerName: text("reviewer_name"),
+    status: text("status").notNull().default("DRAFT"),
+    // RESEARCH | DRAFT | FACT_CHECK | SPECIALIST_REVIEW | APPROVED | PUBLISHED | ARCHIVED
+    versionNumber: integer("version_number").notNull().default(1),
+    needsReviewFlag: boolean("needs_review_flag").notNull().default(false),
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    scheduledFor: timestamp("scheduled_for", { withTimezone: true }),
+    createdBy: uuid("created_by").references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("editorial_articles_slug_uidx").on(table.slug),
+    index("editorial_articles_status_idx").on(table.status),
+  ]
+);
+
+export const urlRedirects = pgTable(
+  "url_redirects",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    sourcePath: text("source_path").notNull(),
+    destinationPath: text("destination_path").notNull(),
+    statusCode: integer("status_code").notNull().default(308),
+    isActive: boolean("is_active").notNull().default(true),
+    notes: text("notes"),
+    createdBy: uuid("created_by").references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex("url_redirects_source_uidx").on(table.sourcePath)]
+);
+
+export const indexnowSubmissions = pgTable(
+  "indexnow_submissions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    urlListJson: jsonb("url_list_json").$type<string[]>().notNull(),
+    urlHash: text("url_hash").notNull(),
+    endpoint: text("endpoint").notNull().default("https://api.indexnow.org/indexnow"),
+    httpStatus: integer("http_status"),
+    status: text("status").notNull().default("PENDING"), // PENDING | SUBMITTED | FAILED | SKIPPED_NO_KEY
+    attempts: integer("attempts").notNull().default(0),
+    responseBody: text("response_body"),
+    indexationStatus: text("indexation_status").notNull().default("NOT_VERIFIED"), // NOT_VERIFIED | CONFIRMED_EXTERNAL
+    triggeredBy: uuid("triggered_by").references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    submittedAt: timestamp("submitted_at", { withTimezone: true }),
+  },
+  (table) => [
+    index("indexnow_hash_idx").on(table.urlHash),
+    index("indexnow_status_idx").on(table.status),
+  ]
+);
+
+export const geoPrompts = pgTable(
+  "geo_prompts",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    promptText: text("prompt_text").notNull(),
+    category: text("category").notNull(),
+    intentType: text("intent_type").notNull().default("COMMERCIAL"), // COMMERCIAL | INFORMATIONAL | COMPARATIVE | NAVIGATIONAL
+    targetUrl: text("target_url").notNull().default("/"),
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex("geo_prompts_text_uidx").on(table.promptText)]
+);
+
+export const geoObservations = pgTable(
+  "geo_observations",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    promptId: uuid("prompt_id")
+      .notNull()
+      .references(() => geoPrompts.id, { onDelete: "cascade" }),
+    platform: text("platform").notNull(),
+    // CHATGPT_SEARCH | GOOGLE_AI_OVERVIEWS | GOOGLE_AI_MODE | COPILOT | PERPLEXITY | CLAUDE | GEMINI
+    modelName: text("model_name"),
+    observedAt: timestamp("observed_at", { withTimezone: true }).defaultNow().notNull(),
+    language: text("language").notNull().default("pt-BR"),
+    region: text("region").notNull().default("BR"),
+    webSearchEnabled: boolean("web_search_enabled").notNull().default(true),
+    avellariMentioned: boolean("avellari_mentioned").notNull().default(false),
+    avellariCitedWithUrl: boolean("avellari_cited_with_url").notNull().default(false),
+    citedUrl: text("cited_url"),
+    competitorsMentionedJson: jsonb("competitors_mentioned_json")
+      .$type<string[]>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+    sourcesJson: jsonb("sources_json")
+      .$type<string[]>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+    collectionMode: text("collection_mode").notNull().default("MANUAL"), // MANUAL | API
+    notes: text("notes"),
+    recordedBy: uuid("recorded_by").references(() => users.id),
+  },
+  (table) => [
+    index("geo_obs_prompt_idx").on(table.promptId),
+    index("geo_obs_platform_idx").on(table.platform),
+  ]
+);
+
+export const competitorProfiles = pgTable(
+  "competitor_profiles",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    name: text("name").notNull(),
+    domain: text("domain"),
+    positioning: text("positioning").notNull(),
+    onboardingFlow: text("onboarding_flow"),
+    publicRatesNotes: text("public_rates_notes"),
+    freeToolsNotes: text("free_tools_notes"),
+    authorityNotes: text("authority_notes"),
+    aiPresenceNotes: text("ai_presence_notes"),
+    lastAuditedAt: timestamp("last_audited_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex("competitor_profiles_name_uidx").on(table.name)]
+);
+
+export const researchStudies = pgTable(
+  "research_studies",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    slug: text("slug").notNull(),
+    title: text("title").notNull(),
+    periodLabel: text("period_label").notNull(),
+    sampleSize: integer("sample_size").notNull().default(0),
+    dataOrigin: text("data_origin").notNull(),
+    methodology: text("methodology").notNull(),
+    limitations: text("limitations").notNull(),
+    anonymizationCriteria: text("anonymization_criteria").notNull(),
+    findingsJson: jsonb("findings_json")
+      .$type<Array<{ metric: string; value: string; unit?: string }>>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+    status: text("status").notNull().default("DRAFT"), // DRAFT | READY_FOR_REVIEW | PUBLISHED
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex("research_studies_slug_uidx").on(table.slug)]
+);
+
+export const attributionEvents = pgTable(
+  "attribution_events",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    sessionKey: text("session_key").notNull(),
+    eventName: text("event_name").notNull(),
+    // page_view | simulation_started | simulation_completed | anticipation_started | application_step_completed | application_submitted | generate_lead | contact_clicked
+    landingPath: text("landing_path").notNull(),
+    referrer: text("referrer"),
+    acquisitionChannel: text("acquisition_channel").notNull().default("DIRECT"),
+    // ORGANIC_SEARCH | AI_REFERRAL | PAID_SEARCH | SOCIAL | REFERRAL | DIRECT | EMAIL
+    aiReferrer: text("ai_referrer"),
+    utmSource: text("utm_source"),
+    utmMedium: text("utm_medium"),
+    utmCampaign: text("utm_campaign"),
+    utmContent: text("utm_content"),
+    utmTerm: text("utm_term"),
+    firstTouchChannel: text("first_touch_channel"),
+    lastTouchChannel: text("last_touch_channel"),
+    solicitationId: uuid("solicitation_id").references(() => solicitations.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index("attr_events_name_idx").on(table.eventName),
+    index("attr_events_channel_idx").on(table.acquisitionChannel),
+    index("attr_events_created_idx").on(table.createdAt),
+  ]
+);
+
+export const seoAuditRuns = pgTable(
+  "seo_audit_runs",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    cadence: text("cadence").notNull().default("MANUAL"), // DAILY | WEEKLY | MONTHLY | MANUAL
+    status: text("status").notNull().default("OK"), // OK | WARNING | ERROR
+    issuesCount: integer("issues_count").notNull().default(0),
+    summaryJson: jsonb("summary_json").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("seo_audit_runs_created_idx").on(table.createdAt)]
+);
+
+export const externalAuthorityMentions = pgTable("external_authority_mentions", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  sourceName: text("source_name").notNull(),
+  sourceCategory: text("source_category").notNull(),
+  // MEDICAL_ACCOUNTING | HOSPITAL | ASSOCIATION | PRESS | PORTAL | UNIVERSITY | PODCAST | SOCIAL
+  url: text("url"),
+  isSponsored: boolean("is_sponsored").notNull().default(false),
+  status: text("status").notNull().default("TRACKED"), // TRACKED | PUBLISHED | OUTREACH
+  notes: text("notes"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+

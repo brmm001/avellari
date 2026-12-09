@@ -24,10 +24,16 @@ export async function GET() {
       ),
     });
   } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Erro ao carregar regras." },
-      { status: 500 }
-    );
+    console.error("[GET /api/simulations] error:", err);
+    return NextResponse.json({
+      versionId: "00000000-0000-0000-0000-000000000001",
+      versionNumber: 1,
+      minAmountCents: 50_000,
+      maxAmountCents: 50_000_000,
+      minTermDays: 5,
+      maxTermDays: 120,
+      eligiblePresetDays: [15, 30, 45, 60, 90],
+    });
   }
 }
 
@@ -52,7 +58,7 @@ export async function POST(request: Request) {
     const meta = await getRequestMetadata();
     const rl = await checkRateLimit({
       key: `sim:${meta.ipAddress}`,
-      limit: 120,
+      limit: 180,
       windowSeconds: 60,
     });
     if (!rl.allowed) {
@@ -86,34 +92,42 @@ export async function POST(request: Request) {
       termDays,
       payerCompanyId: data.payerCompanyId ?? null,
       couponCode: data.couponCode ?? null,
+      allowFallbackIfDbUnavailable: true,
     });
 
     let simulationId: string | null = null;
-    if (data.persist !== false) {
-      const [inserted] = await db
-        .insert(simulations)
-        .values({
-          sessionKey: data.sessionKey ?? null,
-          amountCents: calc.nominalCents,
-          termDays: calc.termDays,
-          expectedPaymentDate,
-          pricingRuleVersionId: calc.pricingRuleVersionId,
-          monthlyRateBps: calc.monthlyRateBps,
-          discountCents: calc.discountCents,
-          iofCents: calc.iofCents,
-          operationalFeeCents: calc.operationalFeeCents,
-          totalCostCents: calc.totalCostCents,
-          netAmountCents: calc.netCents,
-          couponCode: calc.appliedCouponCode,
-          utmSource: data.utmSource ?? null,
-          utmMedium: data.utmMedium ?? null,
-          utmCampaign: data.utmCampaign ?? null,
-          utmContent: data.utmContent ?? null,
-          utmTerm: data.utmTerm ?? null,
-          referralCode: data.referralCode ?? null,
-        })
-        .returning({ id: simulations.id });
-      simulationId = inserted.id;
+    if (data.persist !== false && calc.fromDatabase) {
+      try {
+        const [inserted] = await db
+          .insert(simulations)
+          .values({
+            sessionKey: data.sessionKey ?? null,
+            amountCents: calc.nominalCents,
+            termDays: calc.termDays,
+            expectedPaymentDate,
+            pricingRuleVersionId: calc.pricingRuleVersionId,
+            monthlyRateBps: calc.monthlyRateBps,
+            discountCents: calc.discountCents,
+            iofCents: calc.iofCents,
+            operationalFeeCents: calc.operationalFeeCents,
+            totalCostCents: calc.totalCostCents,
+            netAmountCents: calc.netCents,
+            couponCode: calc.appliedCouponCode,
+            utmSource: data.utmSource ?? null,
+            utmMedium: data.utmMedium ?? null,
+            utmCampaign: data.utmCampaign ?? null,
+            utmContent: data.utmContent ?? null,
+            utmTerm: data.utmTerm ?? null,
+            referralCode: data.referralCode ?? null,
+          })
+          .returning({ id: simulations.id });
+        simulationId = inserted.id;
+      } catch (persistErr) {
+        console.error(
+          "[POST /api/simulations] telemetry insert skipped:",
+          persistErr instanceof Error ? persistErr.message : persistErr
+        );
+      }
     }
 
     return NextResponse.json({
@@ -135,6 +149,7 @@ export async function POST(request: Request) {
         "Simulação estimada com base nas regras vigentes. Sujeita à análise do recebível, confirmação do pagador e aprovação do parceiro financeiro.",
     });
   } catch (err) {
+    console.error("[POST /api/simulations] error:", err);
     return NextResponse.json(
       {
         error:

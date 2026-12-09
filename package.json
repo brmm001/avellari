@@ -13,6 +13,7 @@
     "db:seed": "tsx src/db/seed.ts",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:seo": "tsx scripts/seo-verify.ts",
     "test:e2e": "tsx scripts/e2e-acceptance.ts"
   },
   "dependencies": {

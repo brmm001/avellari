@@ -11,6 +11,7 @@ import {
   CreditCard,
   FileCheck2,
   FileText,
+  Globe,
   Kanban,
   Landmark,
   LayoutDashboard,
@@ -40,6 +41,10 @@ import {
   type TreasuryPayload,
 } from "@/components/admin/AdminFinanceGrowthViews";
 import {
+  AdminSeoGeoView,
+  type SeoGeoPayload,
+} from "@/components/admin/AdminSeoGeoView";
+import {
   formatBRL,
   KANBAN_STATUSES,
   STATUS_LABELS,
@@ -63,6 +68,7 @@ type AdminSection =
   | "cobranca"
   | "crm"
   | "marketing"
+  | "seo-geo"
   | "relatorios"
   | "auditoria"
   | "configuracoes";
@@ -87,6 +93,7 @@ const ADMIN_MENU: Array<{
   { key: "cobranca", label: "Cobrança", icon: AlertTriangle },
   { key: "crm", label: "CRM", icon: Users },
   { key: "marketing", label: "Marketing", icon: Megaphone },
+  { key: "seo-geo", label: "Aquisição e SEO/GEO", icon: Globe },
   { key: "relatorios", label: "Relatórios", icon: BarChart3 },
   { key: "auditoria", label: "Auditoria", icon: FileText },
   { key: "configuracoes", label: "Configurações", icon: Settings },
@@ -138,6 +145,7 @@ export default function AdminPanelPage() {
   const [growth, setGrowth] = useState<GrowthPayload | null>(null);
   const [pricing, setPricing] = useState<PricingPayload | null>(null);
   const [audit, setAudit] = useState<AuditPayload | null>(null);
+  const [seoGeo, setSeoGeo] = useState<SeoGeoPayload | null>(null);
 
   // Filters for Solicitations Kanban
   const [searchQ, setSearchQ] = useState("");
@@ -170,14 +178,16 @@ export default function AdminPanelPage() {
       if (searchQ) qs.set("q", searchQ);
       if (riskFilter !== "ALL") qs.set("riskLevel", riskFilter);
 
-      const [solRes, entRes, treasRes, grRes, prRes, audRes] = await Promise.all([
-        fetch(`/api/admin/solicitations?${qs.toString()}`),
-        fetch("/api/admin/entities"),
-        fetch("/api/admin/treasury"),
-        fetch("/api/admin/growth"),
-        fetch("/api/admin/pricing"),
-        fetch("/api/admin/audit"),
-      ]);
+      const [solRes, entRes, treasRes, grRes, prRes, audRes, seoRes] =
+        await Promise.all([
+          fetch(`/api/admin/solicitations?${qs.toString()}`),
+          fetch("/api/admin/entities"),
+          fetch("/api/admin/treasury"),
+          fetch("/api/admin/growth"),
+          fetch("/api/admin/pricing"),
+          fetch("/api/admin/audit"),
+          fetch("/api/admin/seo-geo"),
+        ]);
 
       if (solRes.ok) {
         const j = await solRes.json();
@@ -189,6 +199,7 @@ export default function AdminPanelPage() {
       if (grRes.ok) setGrowth(await grRes.json());
       if (prRes.ok) setPricing(await prRes.json());
       if (audRes.ok) setAudit(await audRes.json());
+      if (seoRes.ok) setSeoGeo(await seoRes.json());
     } finally {
       setLoading(false);
     }
@@ -586,6 +597,11 @@ export default function AdminPanelPage() {
                     onOpenSolicitation={(id) => setActiveModalSolId(id)}
                   />
                 )}
+
+              {/* AQUISIÇÃO E SEO/GEO */}
+              {section === "seo-geo" && (
+                <AdminSeoGeoView data={seoGeo} onReload={loadAll} />
+              )}
 
               {/* FINANCE, GROWTH, AUDIT & PRICING SECTIONS */}
               {(section === "tesouraria" ||

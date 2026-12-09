@@ -28,11 +28,12 @@ import {
   isValidCNPJ,
   isValidCPF,
   onlyDigits,
-  parseBRLToCents,
+  parseNaturalBRLToCents,
   STATUS_LABELS,
   UF_LIST,
   type SolicitationStatus,
 } from "@/lib/validators";
+import { emitPublicAttributionEvent } from "@/lib/attribution";
 
 interface SimulationResult {
   simulationId: string | null;
@@ -101,6 +102,19 @@ interface SubmissionConfirmation {
 }
 
 const PRESET_DAYS = [15, 30, 45, 60, 90] as const;
+const PRESET_AMOUNTS = [
+  { label: "R$ 2.500", cents: 250_000 },
+  { label: "R$ 5.000", cents: 500_000 },
+  { label: "R$ 10.000", cents: 1_000_000 },
+  { label: "R$ 20.000", cents: 2_000_000 },
+] as const;
+
+function formatAmountDisplay(cents: number): string {
+  return (cents / 100).toLocaleString("pt-BR", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
 
 export function AnticipationFlow({
   initialAmountCents = 500_000,
@@ -175,17 +189,23 @@ export function AnticipationFlow({
 
   const amountInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const simAbortRef = useRef<AbortController | null>(null);
+  const simStartedFiredRef = useRef(false);
+  const simCompletedFiredRef = useRef(false);
 
   // Capture URL query UTMs / coupon / resume token once on mount
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    setUtm({
+    const nextUtm = {
       utmSource: params.get("utm_source") || undefined,
       utmMedium: params.get("utm_medium") || undefined,
       utmCampaign: params.get("utm_campaign") || undefined,
       referralCode: params.get("ref") || undefined,
       couponCode: params.get("cupom") || undefined,
-    });
+    };
+    if (Object.values(nextUtm).some(Boolean)) {
+      setUtm(nextUtm);
+    }
 
     const resumeToken = initialResumeToken || params.get("retomar");
     if (resumeToken) {
@@ -246,7 +266,7 @@ export function AnticipationFlow({
     return () => window.removeEventListener("avellari:focus-simulator", handler);
   }, []);
 
-  // Backend-driven live simulation (debounced 220ms — zero hardcoded rates in frontend!)
+  // Backend-driven live simulation with AbortController (zero hardcoded rates in frontend!)
   const runSimulation = useCallback(
     async (
       cents: number,
@@ -256,16 +276,30 @@ export function AnticipationFlow({
       payerId?: string | null,
       persist = true
     ) => {
-      if (cents < 10_000) {
-        setSimError("Informe o valor que você tem a receber.");
+      if (cents < 50_000) {
+        setSimError(
+          cents === 0
+            ? "Informe quanto você tem para receber."
+            : "Valor mínimo para simulação é R$ 500,00."
+        );
         return;
       }
+      if (mode === "exact" && !/^\d{4}-\d{2}-\d{2}$/.test(dateIso)) {
+        setSimError("Selecione uma data prevista válida.");
+        return;
+      }
+
+      simAbortRef.current?.abort();
+      const controller = new AbortController();
+      simAbortRef.current = controller;
+
       setSimLoading(true);
       setSimError(null);
       try {
         const res = await fetch("/api/simulations", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
           body: JSON.stringify({
             amountCents: cents,
             ...(mode === "exact"
@@ -281,16 +315,23 @@ export function AnticipationFlow({
           }),
         });
         const data = await res.json();
+        if (controller.signal.aborted) return;
         if (!res.ok) {
           setSimError(data.error || "Não foi possível simular com estes valores.");
-          setSimulation(null);
         } else {
           setSimulation(data);
+          if (!simCompletedFiredRef.current) {
+            simCompletedFiredRef.current = true;
+            emitPublicAttributionEvent("simulation_completed");
+          }
         }
-      } catch {
+      } catch (err) {
+        if ((err as Error)?.name === "AbortError") return;
         setSimError("Conexão instável. Tente simular novamente.");
       } finally {
-        setSimLoading(false);
+        if (!controller.signal.aborted) {
+          setSimLoading(false);
+        }
       }
     },
     [utm]
@@ -306,7 +347,7 @@ export function AnticipationFlow({
         selectedPayer?.id,
         step === 1
       );
-    }, 220);
+    }, 150);
     return () => clearTimeout(t);
   }, [amountCents, dateMode, termDays, exactDate, selectedPayer?.id, runSimulation, step]);
 
@@ -323,18 +364,29 @@ export function AnticipationFlow({
   }, [payerSearch, step]);
 
   function handleAmountChange(raw: string) {
-    const cents = parseBRLToCents(raw);
-    setAmountCents(cents);
-    if (cents === 0) {
-      setAmountInput("");
-    } else {
-      setAmountInput(
-        (cents / 100).toLocaleString("pt-BR", {
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2,
-        })
-      );
+    if (!simStartedFiredRef.current) {
+      simStartedFiredRef.current = true;
+      emitPublicAttributionEvent("simulation_started");
     }
+    // Allow natural Brazilian typing: "5000", "5.000", "5.000,50", "5000,50"
+    const sanitized = raw.replace(/[^\d.,]/g, "");
+    setAmountInput(sanitized);
+    setAmountCents(parseNaturalBRLToCents(sanitized));
+  }
+
+  function handleAmountBlur() {
+    if (amountCents > 0) {
+      setAmountInput(formatAmountDisplay(amountCents));
+    }
+  }
+
+  function selectPresetAmount(cents: number) {
+    if (!simStartedFiredRef.current) {
+      simStartedFiredRef.current = true;
+      emitPublicAttributionEvent("simulation_started");
+    }
+    setAmountCents(cents);
+    setAmountInput(formatAmountDisplay(cents));
   }
 
   function handleStartSolicitation() {
@@ -342,6 +394,7 @@ export function AnticipationFlow({
       setSimError("Aguarde o cálculo da simulação para prosseguir.");
       return;
     }
+    emitPublicAttributionEvent("anticipation_started");
     setFormError(null);
     setStep(2);
   }
@@ -443,6 +496,8 @@ export function AnticipationFlow({
         ]);
       }
 
+      emitPublicAttributionEvent("application_step_completed", { stepNumber: 2 });
+      emitPublicAttributionEvent("generate_lead");
       setStep(3);
     } catch {
       setFormError("Erro de comunicação ao salvar o andamento.");
@@ -608,6 +663,8 @@ export function AnticipationFlow({
         return;
       }
 
+      emitPublicAttributionEvent("application_step_completed", { stepNumber: 3 });
+      emitPublicAttributionEvent("application_submitted");
       setConfirmation(data);
       setStep(4);
     } catch {
@@ -710,6 +767,7 @@ export function AnticipationFlow({
             href={`https://wa.me/${whatsappSupport}?text=${waText}`}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() => emitPublicAttributionEvent("contact_clicked")}
             className="flex items-center justify-center gap-2 border border-[#12382F]/25 px-5 py-3.5 text-sm font-medium text-[#12382F] transition-colors hover:border-[#12382F]"
           >
             <MessageCircle className="h-4 w-4" />
@@ -812,12 +870,32 @@ export function AnticipationFlow({
                 ref={amountInputRef}
                 id="av-amount"
                 type="text"
-                inputMode="numeric"
+                inputMode="decimal"
                 value={amountInput}
                 onChange={(e) => handleAmountChange(e.target.value)}
+                onBlur={handleAmountBlur}
                 placeholder="5.000,00"
                 className="w-full border border-[#12382F]/22 bg-[#FFFFFF] py-3.5 pl-11 pr-4 text-2xl font-semibold tabular-nums text-[#12382F] transition-colors focus:border-[#12382F]"
               />
+            </div>
+            <div className="mt-2 grid grid-cols-4 gap-1.5">
+              {PRESET_AMOUNTS.map((preset) => {
+                const active = amountCents === preset.cents;
+                return (
+                  <button
+                    key={preset.cents}
+                    type="button"
+                    onClick={() => selectPresetAmount(preset.cents)}
+                    className={`border py-1.5 text-[11px] font-medium tabular-nums transition-colors ${
+                      active
+                        ? "border-[#12382F] bg-[#F4F1EA] text-[#12382F]"
+                        : "border-[#12382F]/14 bg-[#FFFFFF] text-[#55615D] hover:border-[#12382F] hover:text-[#12382F]"
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -944,7 +1022,7 @@ export function AnticipationFlow({
             <button
               type="button"
               onClick={handleStartSolicitation}
-              disabled={!simulation || simLoading}
+              disabled={!simulation || simLoading || Boolean(simError)}
               className="mt-5 flex w-full items-center justify-center gap-2 bg-[#12382F] px-6 py-4 text-sm font-semibold tracking-[0.01em] text-[#FFFFFF] transition-colors hover:bg-[#0B241E] disabled:opacity-50"
             >
               Quero receber antecipadamente
@@ -1344,19 +1422,21 @@ export function AnticipationFlow({
                       </span>
                       <input
                         type="text"
-                        inputMode="numeric"
+                        inputMode="decimal"
                         value={item.amountDisplay}
                         onChange={(e) => {
-                          const c = parseBRLToCents(e.target.value);
+                          const sanitized = e.target.value.replace(/[^\d.,]/g, "");
                           updateReceivableRow(item.id, {
-                            nominalCents: c,
-                            amountDisplay: c
-                              ? (c / 100).toLocaleString("pt-BR", {
-                                  minimumFractionDigits: 2,
-                                  maximumFractionDigits: 2,
-                                })
-                              : "",
+                            nominalCents: parseNaturalBRLToCents(sanitized),
+                            amountDisplay: sanitized,
                           });
+                        }}
+                        onBlur={() => {
+                          if (item.nominalCents > 0) {
+                            updateReceivableRow(item.id, {
+                              amountDisplay: formatAmountDisplay(item.nominalCents),
+                            });
+                          }
                         }}
                         className="mt-0.5 w-full border border-[#12382F]/18 bg-[#FFFFFF] px-2 py-1.5 text-xs tabular-nums"
                       />
