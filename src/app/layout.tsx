@@ -32,9 +32,7 @@ export const metadata: Metadata = {
       process.env.GOOGLE_SITE_VERIFICATION ||
       "1nVLemisWc4Nqj6brmjvHPbZ9w5F3dRReovS8WoKARM"
     ).replace(/^google-site-verification=/i, ""),
-    ...(process.env.BING_SITE_VERIFICATION
-      ? { other: { "msvalidate.01": process.env.BING_SITE_VERIFICATION } }
-      : {}),
+    other: { "msvalidate.01": "EACCA67171B0E64F4A05CA3D97560DAE" },
   },
   alternates: {
     types: {
