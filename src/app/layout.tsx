@@ -1,22 +1,26 @@
 import type { Metadata, Viewport } from "next";
-import { Cormorant_Garamond, Plus_Jakarta_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import { AnalyticsConsent } from "@/components/AnalyticsConsent";
 import { SITE_URL } from "@/lib/entity";
 import "./globals.css";
 
-const cormorant = Cormorant_Garamond({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  style: ["normal", "italic"],
+const cormorant = localFont({
+  src: [
+    { path: "./fonts/CormorantGaramond.ttf", weight: "300 700", style: "normal" },
+    { path: "./fonts/CormorantGaramond-Italic.ttf", weight: "300 700", style: "italic" },
+  ],
   variable: "--font-cormorant",
   display: "swap",
+  preload: false,
+  fallback: ["Georgia", "Times New Roman"],
 });
 
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+const jakarta = localFont({
+  src: "./fonts/PlusJakartaSans.ttf",
+  weight: "200 800",
   variable: "--font-jakarta",
   display: "swap",
+  fallback: ["Arial", "sans-serif"],
 });
 
 export const metadata: Metadata = {
