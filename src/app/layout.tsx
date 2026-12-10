@@ -63,9 +63,27 @@ export default function RootLayout({
   const clarityEnabled =
     Boolean(clarityId) && clarityId !== "disabled" && clarityId !== "false";
 
+  const googleAdsId =
+    process.env.NEXT_PUBLIC_GOOGLE_ADS_ID !== undefined
+      ? process.env.NEXT_PUBLIC_GOOGLE_ADS_ID
+      : "AW-625816226";
+  const googleAdsEnabled =
+    Boolean(googleAdsId) &&
+    googleAdsId !== "disabled" &&
+    googleAdsId !== "false";
+
   return (
     <html lang="pt-BR" className={`${cormorant.variable} ${jakarta.variable}`}>
       <head>
+        {googleAdsEnabled && (
+          <script
+            id="google-ads-tag"
+            type="text/javascript"
+            dangerouslySetInnerHTML={{
+              __html: `(function(w,d,i){var p=d.location&&d.location.pathname||"";if(/^\\/(admin|medico|empresas|acompanhar|login)(\\/|$)/.test(p))return;w.dataLayer=w.dataLayer||[];w.gtag=w.gtag||function(){w.dataLayer.push(arguments);};w.gtag("js",new Date());w.gtag("config",i);var s=d.createElement("script");s.async=true;s.src="https://www.googletagmanager.com/gtm.js?id="+i;var f=d.getElementsByTagName("script")[0];f.parentNode.insertBefore(s,f);})(window,document,"${googleAdsId}");`,
+            }}
+          />
+        )}
         {clarityEnabled && (
           <script
             id="ms-clarity"
