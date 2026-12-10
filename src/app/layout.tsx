@@ -56,8 +56,26 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const clarityId =
+    process.env.NEXT_PUBLIC_CLARITY_ID !== undefined
+      ? process.env.NEXT_PUBLIC_CLARITY_ID
+      : "zqlzclrdwp";
+  const clarityEnabled =
+    Boolean(clarityId) && clarityId !== "disabled" && clarityId !== "false";
+
   return (
     <html lang="pt-BR" className={`${cormorant.variable} ${jakarta.variable}`}>
+      <head>
+        {clarityEnabled && (
+          <script
+            id="ms-clarity"
+            type="text/javascript"
+            dangerouslySetInnerHTML={{
+              __html: `(function(c,l,a,r,i,t,y){var p=l.location&&l.location.pathname||"";if(/^\\/(admin|medico|empresas|acompanhar|login)(\\/|$)/.test(p))return;c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window, document, "clarity", "script", "${clarityId}");`,
+            }}
+          />
+        )}
+      </head>
       <body className="min-h-screen bg-[#F4F1EA] text-[#171B1D] antialiased selection:bg-[#12382F] selection:text-[#F4F1EA]">
         {children}
         <AnalyticsConsent />

@@ -25,15 +25,7 @@ export function AnalyticsConsent() {
 
   const gtmId = process.env.NEXT_PUBLIC_GTM_ID;
   const gaId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
-  const rawClarityId =
-    process.env.NEXT_PUBLIC_CLARITY_ID !== undefined
-      ? process.env.NEXT_PUBLIC_CLARITY_ID
-      : "zqlzclrdwp";
-  const clarityId =
-    rawClarityId && rawClarityId !== "disabled" && rawClarityId !== "false"
-      ? rawClarityId
-      : "";
-  const hasOptionalExternal = Boolean(gtmId || gaId || clarityId);
+  const hasOptionalExternal = Boolean(gtmId || gaId);
 
   useEffect(() => {
     if (isPrivate) return;
@@ -52,6 +44,10 @@ export function AnalyticsConsent() {
     window.localStorage.setItem("av_analytics_consent", choice);
     setConsent(choice);
     setBannerVisible(false);
+    const w = window as unknown as { clarity?: (...args: unknown[]) => void };
+    if (typeof w.clarity === "function") {
+      w.clarity("consent", choice === "granted");
+    }
   }
 
   if (isPrivate) return null;
@@ -76,12 +72,6 @@ export function AnalyticsConsent() {
             {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${gaId}',{anonymize_ip:true,allow_google_signals:false});`}
           </Script>
         </>
-      )}
-
-      {consent === "granted" && clarityId && (
-        <Script id="av-clarity" strategy="afterInteractive">
-          {`(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","${clarityId}");`}
-        </Script>
       )}
 
       {bannerVisible && (
