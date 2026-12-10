@@ -42,6 +42,14 @@ jobs:
       - name: Install dependencies
         run: npm ci --include=dev
 
+      - name: Generate ephemeral CI cryptographic keys
+        run: |
+          for name in APP_ENCRYPTION_KEY SESSION_HMAC_SECRET; do
+            key=$(node -e 'process.stdout.write(require("node:crypto").randomBytes(32).toString("hex"))')
+            echo "::add-mask::$key"
+            printf '%s=%s\n' "$name" "$key" >> "$GITHUB_ENV"
+          done
+
       - name: TypeScript typecheck
         run: npm run typecheck
 
