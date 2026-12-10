@@ -3,8 +3,12 @@ import crypto from "crypto";
 const SCRYPT_KEYLEN = 64;
 const SCRYPT_COST = 16384;
 
+function cleanEnvSecret(raw?: string): string {
+  return (raw || "").trim().replace(/^['"]+|['"]+$/g, "").trim();
+}
+
 function getEncryptionKey(): Buffer {
-  const hex = process.env.APP_ENCRYPTION_KEY;
+  const hex = cleanEnvSecret(process.env.APP_ENCRYPTION_KEY);
   if (!hex || hex.length < 64) {
     if (process.env.NODE_ENV === "production") {
       throw new Error("APP_ENCRYPTION_KEY must be a 32-byte hex string in production.");
@@ -15,7 +19,7 @@ function getEncryptionKey(): Buffer {
 }
 
 function getHmacSecret(): Buffer {
-  const hex = process.env.SESSION_HMAC_SECRET;
+  const hex = cleanEnvSecret(process.env.SESSION_HMAC_SECRET);
   if (!hex || hex.length < 32) {
     if (process.env.NODE_ENV === "production") {
       throw new Error("SESSION_HMAC_SECRET is required in production.");
@@ -23,6 +27,14 @@ function getHmacSecret(): Buffer {
     return crypto.createHash("sha256").update("avellari-dev-hmac-secret").digest();
   }
   return Buffer.from(hex, "utf8");
+}
+
+export function getCryptoConfigDiagnostics() {
+  return {
+    hasEncryptionKey: cleanEnvSecret(process.env.APP_ENCRYPTION_KEY).length >= 64,
+    hasSessionHmacSecret: cleanEnvSecret(process.env.SESSION_HMAC_SECRET).length >= 32,
+    hasWebhookSecret: cleanEnvSecret(process.env.WEBHOOK_SIGNING_SECRET).length >= 16,
+  };
 }
 
 export function encryptSensitive(plaintext: string): string {

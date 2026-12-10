@@ -5,14 +5,12 @@ import Link from "next/link";
 import {
   ArrowLeft,
   ArrowRight,
-  Building2,
   Camera,
   Check,
   FileText,
   Loader2,
   MessageCircle,
   Plus,
-  Search,
   ShieldCheck,
   Trash2,
   Upload,
@@ -50,16 +48,6 @@ interface SimulationResult {
   pricingRuleVersionNumber: number;
   appliedCouponCode: string | null;
   disclaimer: string;
-}
-
-interface PayerOption {
-  id: string;
-  tradeName: string;
-  legalName: string;
-  cnpj: string;
-  companyType: string;
-  isPartnerCompany: boolean;
-  defaultPaymentDays: number;
 }
 
 interface UploadedDoc {
@@ -159,10 +147,6 @@ export function AnticipationFlow({
   const [crmNumber, setCrmNumber] = useState("");
   const [crmUf, setCrmUf] = useState<(typeof UF_LIST)[number]>("SP");
   const [payerSearch, setPayerSearch] = useState("");
-  const [payerResults, setPayerResults] = useState<PayerOption[]>([]);
-  const [showPayerDropdown, setShowPayerDropdown] = useState(false);
-  const [selectedPayer, setSelectedPayer] = useState<PayerOption | null>(null);
-  const [customPayerMode, setCustomPayerMode] = useState(false);
   const [payerCnpjInput, setPayerCnpjInput] = useState("");
   const [honeypot, setHoneypot] = useState("");
   const [draftId, setDraftId] = useState<string | null>(null);
@@ -344,24 +328,12 @@ export function AnticipationFlow({
         dateMode,
         termDays,
         exactDate,
-        selectedPayer?.id,
+        null,
         step === 1
       );
     }, 150);
     return () => clearTimeout(t);
-  }, [amountCents, dateMode, termDays, exactDate, selectedPayer?.id, runSimulation, step]);
-
-  // Live searchable payers autocomplete in Step 2
-  useEffect(() => {
-    if (step !== 2) return;
-    const t = setTimeout(() => {
-      fetch(`/api/payers/search?q=${encodeURIComponent(payerSearch)}`)
-        .then((r) => (r.ok ? r.json() : { payers: [] }))
-        .then((d) => setPayerResults(d.payers || []))
-        .catch(() => setPayerResults([]));
-    }, 180);
-    return () => clearTimeout(t);
-  }, [payerSearch, step]);
+  }, [amountCents, dateMode, termDays, exactDate, runSimulation, step]);
 
   function handleAmountChange(raw: string) {
     if (!simStartedFiredRef.current) {
@@ -403,7 +375,7 @@ export function AnticipationFlow({
     e.preventDefault();
     setFormError(null);
 
-    const payerName = selectedPayer?.tradeName || payerSearch.trim();
+    const payerName = payerSearch.trim();
     if (fullName.trim().length < 3) {
       setFormError("Informe seu nome completo.");
       return;
@@ -447,9 +419,9 @@ export function AnticipationFlow({
           email: email.trim(),
           crmNumber: crmNumber.trim(),
           crmUf,
-          payerCompanyId: selectedPayer?.id ?? null,
+          payerCompanyId: null,
           payerNameInput: payerName,
-          payerCnpjInput: selectedPayer?.cnpj ?? (payerCnpjInput || null),
+          payerCnpjInput: payerCnpjInput || null,
           couponCode: utm.couponCode ?? null,
           utmSource: utm.utmSource ?? null,
           utmMedium: utm.utmMedium ?? null,
@@ -565,7 +537,7 @@ export function AnticipationFlow({
       ...prev,
       {
         id: `rec-${Date.now()}`,
-        description: `Plantão adicional — ${selectedPayer?.tradeName || payerSearch || "Pagador"}`,
+        description: `Plantão adicional — ${payerSearch.trim() || "Pagador"}`,
         invoiceNumber: "",
         dueDate: simulation?.expectedPaymentDate ?? addDaysISO(termDays),
         nominalCents: 150_000,
@@ -608,12 +580,12 @@ export function AnticipationFlow({
         "exact",
         termDays,
         latestDue,
-        selectedPayer?.id,
+        null,
         false
       );
     }, 300);
     return () => clearTimeout(t);
-  }, [step, totalReceivablesCents, receivableItems, termDays, selectedPayer?.id, runSimulation]);
+  }, [step, totalReceivablesCents, receivableItems, termDays, runSimulation]);
 
   async function handleFinalSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -1163,96 +1135,37 @@ export function AnticipationFlow({
             </div>
           </div>
 
-          {/* Searchable Payer Input with Seamless Unregistered Fallback */}
-          <div className="relative pt-1">
-            <label className="block text-xs font-medium text-[#171B1D]">
-              Hospital ou empresa responsável pelo pagamento
-            </label>
-            <div className="relative mt-1">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#55615D]" />
+          {/* Manual Payer Input (Hospital / Company Name + Optional CNPJ) */}
+          <div className="pt-1 space-y-2.5">
+            <div>
+              <label className="block text-xs font-medium text-[#171B1D]">
+                Hospital ou empresa responsável pelo pagamento
+              </label>
               <input
                 type="text"
                 required
                 value={payerSearch}
-                onFocus={() => setShowPayerDropdown(true)}
-                onChange={(e) => {
-                  setPayerSearch(e.target.value);
-                  setSelectedPayer(null);
-                  setShowPayerDropdown(true);
-                }}
-                placeholder="Busque ou digite o nome do hospital / cooperativa"
-                className="w-full border border-[#12382F]/22 py-2.5 pl-9 pr-3.5 text-sm text-[#171B1D]"
+                onChange={(e) => setPayerSearch(e.target.value)}
+                placeholder="Digite o nome do hospital, clínica ou cooperativa"
+                className="mt-1 w-full border border-[#12382F]/22 px-3.5 py-2.5 text-sm text-[#171B1D]"
               />
             </div>
 
-            {showPayerDropdown && (
-              <div className="absolute z-20 mt-1 max-h-52 w-full overflow-y-auto border border-[#12382F]/20 bg-[#FFFFFF]">
-                {payerResults.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedPayer(p);
-                      setPayerSearch(p.tradeName);
-                      setCustomPayerMode(false);
-                      setShowPayerDropdown(false);
-                    }}
-                    className="flex w-full items-start justify-between border-b border-[#12382F]/8 px-3.5 py-2.5 text-left hover:bg-[#F4F1EA]"
-                  >
-                    <div>
-                      <p className="text-xs font-semibold text-[#171B1D]">
-                        {p.tradeName}
-                      </p>
-                      <p className="text-[11px] text-[#55615D]">
-                        {formatCNPJInput(p.cnpj)}
-                      </p>
-                    </div>
-                    {p.isPartnerCompany && (
-                      <span className="border border-[#12382F]/20 bg-[#F4F1EA] px-2 py-0.5 text-[10px] font-medium text-[#12382F]">
-                        Cadastrada
-                      </span>
-                    )}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedPayer(null);
-                    setCustomPayerMode(true);
-                    setShowPayerDropdown(false);
-                  }}
-                  className="flex w-full items-center gap-2 bg-[#F4F1EA]/60 px-3.5 py-2.5 text-left text-xs font-medium text-[#12382F] hover:bg-[#F4F1EA]"
-                >
-                  <Building2 className="h-3.5 w-3.5" />
-                  Empresa não listada? Informar manualmente
-                </button>
-              </div>
-            )}
-
-            {selectedPayer && (
-              <p className="mt-1.5 text-[11px] text-[#12382F]">
-                Pagador selecionado: <strong>{selectedPayer.tradeName}</strong>{" "}
-                ({formatCNPJInput(selectedPayer.cnpj)})
-              </p>
-            )}
-
-            {(customPayerMode || (!selectedPayer && payerSearch.length > 2)) && (
-              <div className="mt-2.5">
-                <label className="block text-[11px] font-medium text-[#55615D]">
-                  CNPJ do pagador (opcional — não bloqueia sua pré-solicitação)
-                </label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={payerCnpjInput}
-                  onChange={(e) =>
-                    setPayerCnpjInput(formatCNPJInput(e.target.value))
-                  }
-                  placeholder="00.000.000/0001-00 (se souber)"
-                  className="mt-1 w-full border border-[#12382F]/20 px-3 py-2 text-xs tabular-nums text-[#171B1D]"
-                />
-              </div>
-            )}
+            <div>
+              <label className="block text-[11px] font-medium text-[#55615D]">
+                CNPJ do pagador (opcional — não bloqueia sua pré-solicitação)
+              </label>
+              <input
+                type="text"
+                inputMode="numeric"
+                value={payerCnpjInput}
+                onChange={(e) =>
+                  setPayerCnpjInput(formatCNPJInput(e.target.value))
+                }
+                placeholder="00.000.000/0001-00 (se souber)"
+                className="mt-1 w-full border border-[#12382F]/20 px-3 py-2 text-xs tabular-nums text-[#171B1D]"
+              />
+            </div>
           </div>
 
           {formError && (
@@ -1617,7 +1530,7 @@ export function AnticipationFlow({
             <div className="flex justify-between">
               <span className="text-[#55615D]">Empresa pagadora</span>
               <span className="font-medium text-right">
-                {selectedPayer?.tradeName || payerSearch}
+                {payerSearch}
               </span>
             </div>
             <div className="flex justify-between">

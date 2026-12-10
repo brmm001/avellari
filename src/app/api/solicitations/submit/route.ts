@@ -584,7 +584,7 @@ export async function POST(request: Request) {
     console.error("Submit solicitation error:", err);
     const rawMsg = err instanceof Error ? err.message : "";
     const isInfraError =
-      /ECONNREFUSED|ENOTFOUND|ETIMEDOUT|connect|password authentication|no pg_hba/i.test(
+      /ECONNREFUSED|ENOTFOUND|ETIMEDOUT|connect|password authentication|no pg_hba|SESSION_HMAC_SECRET|APP_ENCRYPTION_KEY/i.test(
         rawMsg
       );
     return NextResponse.json(
