@@ -7,14 +7,35 @@ declare global {
   var __avellariPgPool: Pool | undefined;
 }
 
+function resolveRawDatabaseUrl(): { raw?: string; envKeyUsed: string } {
+  const candidates: Array<[string, string | undefined]> = [
+    ["DATABASE_URL", process.env.DATABASE_URL],
+    ["DATABASE_URL_UNPOOLED", process.env.DATABASE_URL_UNPOOLED],
+    ["POSTGRES_URL", process.env.POSTGRES_URL],
+    ["NEON_DATABASE_URL", process.env.NEON_DATABASE_URL],
+  ];
+  for (const [key, val] of candidates) {
+    const stripped = (val || "").trim().replace(/^['"]+|['"]+$/g, "").trim();
+    if (stripped.length > 0) {
+      return { raw: stripped, envKeyUsed: key };
+    }
+  }
+  return { raw: undefined, envKeyUsed: "NONE" };
+}
+
 function normalizeConnectionString(raw?: string): {
   connectionString?: string;
   useSsl: boolean;
+  targetHost: string;
 } {
   if (!raw || !raw.trim()) {
-    return { connectionString: undefined, useSsl: false };
+    return {
+      connectionString: undefined,
+      useSsl: false,
+      targetHost: "unconfigured (defaults to 127.0.0.1:5432)",
+    };
   }
-  const trimmed = raw.trim();
+  const trimmed = raw.trim().replace(/^['"]+|['"]+$/g, "").trim();
   const isLocal =
     trimmed.includes("localhost") || trimmed.includes("127.0.0.1");
   const wantsSsl =
@@ -26,21 +47,40 @@ function normalizeConnectionString(raw?: string): {
 
   // Strip channel_binding query param which can fail on some Node/pg builds
   let cleaned = trimmed;
+  let targetHost = "unknown";
   try {
     const u = new URL(trimmed);
     u.searchParams.delete("channel_binding");
     cleaned = u.toString();
+    targetHost = u.hostname || "unknown";
   } catch {
     cleaned = trimmed.replace(/([?&])channel_binding=[^&]*(&?)/, "$1");
   }
 
-  return { connectionString: cleaned, useSsl: wantsSsl };
+  return { connectionString: cleaned, useSsl: wantsSsl, targetHost };
+}
+
+export function getDatabaseConfigDiagnostics() {
+  const { raw, envKeyUsed } = resolveRawDatabaseUrl();
+  const { targetHost, useSsl } = normalizeConnectionString(raw);
+  return {
+    configured: Boolean(raw),
+    envKeyUsed,
+    targetHost,
+    useSsl,
+  };
 }
 
 function createPool(): Pool {
-  const { connectionString, useSsl } = normalizeConnectionString(
-    process.env.DATABASE_URL
-  );
+  const { raw, envKeyUsed } = resolveRawDatabaseUrl();
+  const { connectionString, useSsl } = normalizeConnectionString(raw);
+  if (!connectionString) {
+    console.error(
+      "[Avellari DB] Nenhuma variável DATABASE_URL/DATABASE_URL_UNPOOLED/POSTGRES_URL configurada! Configure DATABASE_URL no painel do Render/Vercel."
+    );
+  } else if (envKeyUsed !== "DATABASE_URL") {
+    console.warn(`[Avellari DB] Usando fallback ${envKeyUsed} para conexão PostgreSQL.`);
+  }
   const pool = new Pool({
     connectionString,
     max: 10,

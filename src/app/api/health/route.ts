@@ -1,14 +1,20 @@
 import { NextResponse } from "next/server";
+import { getDatabaseConfigDiagnostics } from "@/db";
 import { getActivePricingRule } from "@/lib/pricing-service";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
+  const dbDiag = getDatabaseConfigDiagnostics();
   try {
     const rule = await getActivePricingRule();
     return NextResponse.json({
       status: "ok",
       database: "connected",
       activePricingVersion: rule.versionNumber,
-      hasDatabaseUrl: Boolean(process.env.DATABASE_URL),
+      hasDatabaseUrl: dbDiag.configured,
+      envKeyUsed: dbDiag.envKeyUsed,
+      targetHost: dbDiag.targetHost,
       hasStorageConfig: Boolean(
         process.env.AWS_ACCESS_KEY_ID && process.env.AWS_ENDPOINT_URL_S3
       ),
@@ -18,7 +24,9 @@ export async function GET() {
       {
         status: "degraded",
         database: "unreachable",
-        hasDatabaseUrl: Boolean(process.env.DATABASE_URL),
+        hasDatabaseUrl: dbDiag.configured,
+        envKeyUsed: dbDiag.envKeyUsed,
+        targetHost: dbDiag.targetHost,
         reason: err instanceof Error ? err.message : "Database check failed",
       },
       { status: 200 }

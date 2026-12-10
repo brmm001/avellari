@@ -582,14 +582,18 @@ export async function POST(request: Request) {
     });
   } catch (err) {
     console.error("Submit solicitation error:", err);
+    const rawMsg = err instanceof Error ? err.message : "";
+    const isInfraError =
+      /ECONNREFUSED|ENOTFOUND|ETIMEDOUT|connect|password authentication|no pg_hba/i.test(
+        rawMsg
+      );
     return NextResponse.json(
       {
-        error:
-          err instanceof Error
-            ? err.message
-            : "Erro ao concluir sua solicitação.",
+        error: isInfraError
+          ? "Serviço temporariamente indisponível para concluir sua solicitação. Tente novamente em instantes."
+          : rawMsg || "Erro ao concluir sua solicitação.",
       },
-      { status: 500 }
+      { status: isInfraError ? 503 : 500 }
     );
   }
 }

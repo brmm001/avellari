@@ -355,14 +355,18 @@ export async function POST(request: Request) {
     });
   } catch (err) {
     console.error("Draft error:", err);
+    const rawMsg = err instanceof Error ? err.message : "";
+    const isInfraError =
+      /ECONNREFUSED|ENOTFOUND|ETIMEDOUT|connect|password authentication|no pg_hba/i.test(
+        rawMsg
+      );
     return NextResponse.json(
       {
-        error:
-          err instanceof Error
-            ? err.message
-            : "Não foi possível salvar os dados iniciais.",
+        error: isInfraError
+          ? "Serviço temporariamente indisponível para salvar sua solicitação. Tente novamente em instantes."
+          : rawMsg || "Não foi possível salvar os dados iniciais.",
       },
-      { status: 500 }
+      { status: isInfraError ? 503 : 500 }
     );
   }
 }
