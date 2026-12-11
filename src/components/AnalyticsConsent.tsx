@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Script from "next/script";
 import { emitPublicAttributionEvent } from "@/lib/attribution";
+import { GOOGLE_ADS_CONSENT_KEY, GOOGLE_ADS_ID, initializeGoogleAds } from "@/lib/google-ads";
 
 const PRIVATE_PREFIXES = ["/admin", "/medico", "/empresas", "/acompanhar", "/login"];
 
@@ -25,7 +26,7 @@ export function AnalyticsConsent() {
 
   const gtmId = process.env.NEXT_PUBLIC_GTM_ID;
   const gaId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
-  const hasOptionalExternal = Boolean(gtmId || gaId);
+  const hasOptionalExternal = Boolean(gtmId || gaId || GOOGLE_ADS_ID);
 
   useEffect(() => {
     if (isPrivate) return;
@@ -34,14 +35,25 @@ export function AnalyticsConsent() {
     const stored = window.localStorage.getItem("av_analytics_consent");
     if (stored === "granted" || stored === "denied") {
       setConsent(stored);
-      setBannerVisible(false);
+      const adsConsent = window.localStorage.getItem(GOOGLE_ADS_CONSENT_KEY);
+      setBannerVisible(
+        Boolean(GOOGLE_ADS_ID) && stored === "granted" && adsConsent !== "granted" && adsConsent !== "denied"
+      );
     } else if (hasOptionalExternal) {
       setBannerVisible(true);
     }
   }, [pathname, isPrivate, hasOptionalExternal]);
 
+  useEffect(() => {
+    if (!isPrivate && consent === "granted") initializeGoogleAds();
+  }, [isPrivate, consent]);
+
   function chooseConsent(choice: "granted" | "denied") {
     window.localStorage.setItem("av_analytics_consent", choice);
+    if (GOOGLE_ADS_ID) {
+      window.localStorage.setItem(GOOGLE_ADS_CONSENT_KEY, choice);
+      if (choice === "granted") initializeGoogleAds();
+    }
     setConsent(choice);
     setBannerVisible(false);
     const w = window as unknown as { clarity?: (...args: unknown[]) => void };
@@ -81,7 +93,8 @@ export function AnalyticsConsent() {
         >
           <p className="text-xs leading-relaxed text-[#55615D]">
             Utilizamos cookies essenciais e, com sua permissão, medição
-            agregada de navegação (sem dados financeiros ou pessoais). Consulte
+            de navegação{GOOGLE_ADS_ID ? " e dos resultados dos anúncios" : ""}.
+            {GOOGLE_ADS_ID && " Não enviamos dados do formulário nem valores das solicitações para medir conversões."} Consulte
             nossa{" "}
             <Link
               href="/politica-de-privacidade"

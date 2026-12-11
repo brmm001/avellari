@@ -32,6 +32,7 @@ import {
   type SolicitationStatus,
 } from "@/lib/validators";
 import { emitPublicAttributionEvent } from "@/lib/attribution";
+import { trackGoogleAdsApplication } from "@/lib/google-ads";
 
 interface SimulationResult {
   simulationId: string | null;
@@ -637,6 +638,7 @@ export function AnticipationFlow({
 
       emitPublicAttributionEvent("application_step_completed", { stepNumber: 3 });
       emitPublicAttributionEvent("application_submitted");
+      trackGoogleAdsApplication(data.solicitationId);
       setConfirmation(data);
       setStep(4);
     } catch {
