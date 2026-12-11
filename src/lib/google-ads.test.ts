@@ -1,8 +1,8 @@
 import { afterEach, expect, it, vi } from "vitest";
 
-function browser(consent: string | null, pathname = "/") {
+function browser(consent: string | null, pathname = "/", legacyConsent: string | null = null) {
   const scripts: Array<{ id: string; src: string }> = [];
-  const w = { location: { pathname }, localStorage: { getItem: () => consent } };
+  const w = { location: { pathname }, localStorage: { getItem: (key: string) => key === "av_ads_measurement_consent_v1" ? consent : legacyConsent } };
   vi.stubGlobal("window", w);
   vi.stubGlobal("document", {
     getElementById: (id: string) => scripts.find((s) => s.id === id),
@@ -44,6 +44,15 @@ it.each([
   expect(events()).toHaveLength(0);
 });
 
+it("does not load the Ads tag on a legacy analytics-only grant", async () => {
+  const { scripts, events } = browser(null, "/", "granted");
+  const ads = await subject("example_Label");
+  ads.initializeGoogleAds();
+  ads.trackGoogleAdsApplication(solicitationId);
+  expect(scripts).toHaveLength(0);
+  expect(events()).toHaveLength(0);
+});
+
 it("loads the Google tag once and sends no conversion without a label", async () => {
   const { scripts, events } = browser("granted");
   const ads = await subject("");
@@ -52,6 +61,11 @@ it("loads the Google tag once and sends no conversion without a label", async ()
   ads.trackGoogleAdsApplication(solicitationId);
   expect(scripts).toHaveLength(1);
   expect(scripts[0].src).toBe("https://www.googletagmanager.com/gtag/js?id=AW-1234");
+  expect(events()[1]).toEqual(["config", "AW-1234", {
+    send_page_view: false,
+    allow_google_signals: false,
+    allow_ad_personalization_signals: false,
+  }]);
   expect(events().filter((e) => e[1] === "conversion")).toEqual([]);
 });
 

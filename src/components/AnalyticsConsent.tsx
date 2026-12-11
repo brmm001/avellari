@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Script from "next/script";
 import { emitPublicAttributionEvent } from "@/lib/attribution";
-import { GOOGLE_ADS_ID, initializeGoogleAds } from "@/lib/google-ads";
+import { GOOGLE_ADS_CONSENT_KEY, GOOGLE_ADS_ID, initializeGoogleAds } from "@/lib/google-ads";
 
 const PRIVATE_PREFIXES = ["/admin", "/medico", "/empresas", "/acompanhar", "/login"];
 
@@ -35,7 +35,10 @@ export function AnalyticsConsent() {
     const stored = window.localStorage.getItem("av_analytics_consent");
     if (stored === "granted" || stored === "denied") {
       setConsent(stored);
-      setBannerVisible(false);
+      const adsConsent = window.localStorage.getItem(GOOGLE_ADS_CONSENT_KEY);
+      setBannerVisible(
+        Boolean(GOOGLE_ADS_ID) && stored === "granted" && adsConsent !== "granted" && adsConsent !== "denied"
+      );
     } else if (hasOptionalExternal) {
       setBannerVisible(true);
     }
@@ -47,6 +50,10 @@ export function AnalyticsConsent() {
 
   function chooseConsent(choice: "granted" | "denied") {
     window.localStorage.setItem("av_analytics_consent", choice);
+    if (GOOGLE_ADS_ID) {
+      window.localStorage.setItem(GOOGLE_ADS_CONSENT_KEY, choice);
+      if (choice === "granted") initializeGoogleAds();
+    }
     setConsent(choice);
     setBannerVisible(false);
     const w = window as unknown as { clarity?: (...args: unknown[]) => void };
@@ -86,8 +93,8 @@ export function AnalyticsConsent() {
         >
           <p className="text-xs leading-relaxed text-[#55615D]">
             Utilizamos cookies essenciais e, com sua permissão, medição
-            de navegação e dos resultados dos anúncios. Não enviamos dados do
-            formulário nem valores das solicitações para medir conversões. Consulte
+            de navegação{GOOGLE_ADS_ID ? " e dos resultados dos anúncios" : ""}.
+            {GOOGLE_ADS_ID && " Não enviamos dados do formulário nem valores das solicitações para medir conversões."} Consulte
             nossa{" "}
             <Link
               href="/politica-de-privacidade"

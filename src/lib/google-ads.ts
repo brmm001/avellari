@@ -1,3 +1,5 @@
+export const GOOGLE_ADS_CONSENT_KEY = "av_ads_measurement_consent_v1";
+
 const DEFAULT_ADS_ID = "AW-625816226";
 const configuredAdsId = (process.env.NEXT_PUBLIC_GOOGLE_ADS_ID ?? DEFAULT_ADS_ID).trim();
 export const GOOGLE_ADS_ID = /^AW-\d+$/.test(configuredAdsId) ? configuredAdsId : "";
@@ -16,7 +18,7 @@ function canUseGoogleAds(): boolean {
   return (
     typeof window !== "undefined" &&
     !/^\/(admin|medico|empresas|acompanhar|login)(\/|$)/.test(window.location.pathname) &&
-    window.localStorage.getItem("av_analytics_consent") === "granted"
+    window.localStorage.getItem(GOOGLE_ADS_CONSENT_KEY) === "granted"
   );
 }
 
@@ -37,6 +39,7 @@ export function initializeGoogleAds() {
     }
     w.gtag("js", new Date());
     w.gtag("config", GOOGLE_ADS_ID, {
+      send_page_view: false,
       allow_google_signals: false,
       allow_ad_personalization_signals: false,
     });
