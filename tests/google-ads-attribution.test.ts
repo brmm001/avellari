@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classifyAcquisitionChannel, hasGoogleAdsClickSignal, sanitizeReferrerForAnalytics } from "./attribution";
+import { classifyAcquisitionChannel, hasGoogleAdsClickSignal, sanitizeReferrerForAnalytics } from "../src/lib/attribution";
 
 describe("Google Ads click attribution", () => {
   const organic = "https://www.google.com";
