@@ -22,7 +22,7 @@ async function subject(label: string) {
   vi.resetModules();
   vi.stubEnv("NEXT_PUBLIC_GOOGLE_ADS_ID", "AW-1234");
   vi.stubEnv("NEXT_PUBLIC_GOOGLE_ADS_CONVERSION_LABEL", label);
-  return import("./google-ads");
+  return import("../src/lib/google-ads");
 }
 
 afterEach(() => {
