@@ -3,11 +3,20 @@ export const GOOGLE_ADS_CONSENT_KEY = "av_ads_measurement_consent_v1";
 const DEFAULT_ADS_ID = "AW-625816226";
 const configuredAdsId = (process.env.NEXT_PUBLIC_GOOGLE_ADS_ID ?? DEFAULT_ADS_ID).trim();
 export const GOOGLE_ADS_ID = /^AW-\d+$/.test(configuredAdsId) ? configuredAdsId : "";
-const label = (process.env.NEXT_PUBLIC_GOOGLE_ADS_CONVERSION_LABEL ?? "").trim();
-const CONVERSION_DESTINATION =
-  GOOGLE_ADS_ID && /^[A-Za-z0-9_-]+$/.test(label)
+const configuredLabel = process.env.NEXT_PUBLIC_GOOGLE_ADS_CONVERSION_LABEL;
+// The event label is public in the browser tag. Use this fallback only for the
+// verified production site and matching Ads ID; an explicit blank disables it.
+const AVELLARI_PRODUCTION_LABEL = "0wsJCNmxwsodEKLltKoC";
+function getConversionDestination(): string {
+  const fallbackAllowed =
+    GOOGLE_ADS_ID === DEFAULT_ADS_ID &&
+    typeof window !== "undefined" &&
+    /^(www\.)?avellari\.com\.br$/i.test(window.location.hostname);
+  const label = (configuredLabel ?? (fallbackAllowed ? AVELLARI_PRODUCTION_LABEL : "")).trim();
+  return GOOGLE_ADS_ID && /^[A-Za-z0-9_-]+$/.test(label)
     ? `${GOOGLE_ADS_ID}/${label}`
     : "";
+}
 
 type TagWindow = Window & {
   dataLayer?: unknown[];
@@ -56,8 +65,9 @@ export function initializeGoogleAds() {
 }
 
 export function trackGoogleAdsApplication(solicitationId: unknown): void {
+  const destination = getConversionDestination();
   if (
-    !CONVERSION_DESTINATION ||
+    !destination ||
     typeof solicitationId !== "string" ||
     !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(solicitationId) ||
     reported.has(solicitationId)
@@ -67,7 +77,7 @@ export function trackGoogleAdsApplication(solicitationId: unknown): void {
     const gtag = initializeGoogleAds();
     if (!gtag) return;
     // The application ID is used only in memory for deduplication, never sent.
-    gtag("event", "conversion", { send_to: CONVERSION_DESTINATION });
+    gtag("event", "conversion", { send_to: destination });
     reported.add(solicitationId);
   } catch {
     // Optional measurement never blocks the solicitation flow.
