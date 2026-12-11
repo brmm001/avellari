@@ -100,5 +100,5 @@ it.each([
   const [conversion, ...duplicates] = events().filter((e) => e[1] === "conversion");
   expect(Boolean(conversion)).toBe(shouldReport);
   expect(duplicates).toHaveLength(0);
-  if (shouldReport) expect(conversion[2]).toMatchObject({ send_to: /^AW-625816226\/[\w-]+$/ });
+  if (shouldReport) expect((conversion[2] as { send_to: string }).send_to).toMatch(/^AW-625816226\/[\w-]+$/);
 });
