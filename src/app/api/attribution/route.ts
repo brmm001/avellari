@@ -7,6 +7,7 @@ import {
   ALLOWED_PUBLIC_EVENTS,
   classifyAcquisitionChannel,
   sanitizePathForAnalytics,
+  sanitizeReferrerForAnalytics,
 } from "@/lib/attribution";
 import { isPrivatePath } from "@/lib/entity";
 import { checkRateLimit, getRequestMetadata } from "@/lib/audit";
@@ -16,6 +17,7 @@ const eventSchema = z.object({
   eventName: z.enum(ALLOWED_PUBLIC_EVENTS),
   landingPath: z.string().min(1).max(200),
   referrer: z.string().max(400).nullable().optional(),
+  googleAdsClick: z.boolean().optional(),
   utmSource: z.string().max(100).nullable().optional(),
   utmMedium: z.string().max(100).nullable().optional(),
   utmCampaign: z.string().max(100).nullable().optional(),
@@ -51,8 +53,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true, ignored: "private_route" });
     }
 
+    const referrer = sanitizeReferrerForAnalytics(d.referrer);
     const { acquisitionChannel, aiReferrer } = classifyAcquisitionChannel({
-      referrer: d.referrer,
+      referrer,
+      googleAdsClick: d.googleAdsClick,
       utmSource: d.utmSource,
       utmMedium: d.utmMedium,
     });
@@ -76,7 +80,7 @@ export async function POST(request: Request) {
       sessionKey: d.sessionKey,
       eventName: d.eventName,
       landingPath: cleanPath,
-      referrer: d.referrer ? d.referrer.slice(0, 300) : null,
+      referrer,
       acquisitionChannel,
       aiReferrer,
       utmSource: d.utmSource ?? null,

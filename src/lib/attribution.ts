@@ -40,14 +40,39 @@ const SOCIAL_DOMAINS = [
   "x.com",
 ];
 
+/** Treat click identifiers only as a signal; never transmit their values. */
+export function hasGoogleAdsClickSignal(params: URLSearchParams): boolean {
+  return ["gclid", "gbraid", "wbraid"].some((key) =>
+    params.getAll(key).some((value) => /^[A-Za-z0-9_-]{6,512}$/.test(value))
+  );
+}
+
+/** Retain the source origin without paths, query strings or fragments. */
+export function sanitizeReferrerForAnalytics(referrer?: string | null): string | null {
+  if (!referrer) return null;
+  try {
+    const url = new URL(referrer);
+    return url.protocol === "http:" || url.protocol === "https:" ? url.origin : null;
+  } catch {
+    return null;
+  }
+}
+
 export function classifyAcquisitionChannel(params: {
   referrer?: string | null;
   utmSource?: string | null;
   utmMedium?: string | null;
+  googleAdsClick?: boolean;
 }): { acquisitionChannel: string; aiReferrer: string | null } {
   const ref = (params.referrer || "").toLowerCase();
   const medium = (params.utmMedium || "").toLowerCase();
   const source = (params.utmSource || "").toLowerCase();
+
+  // Google Ads click markers take precedence over competing UTMs/referrers.
+  // PAID_SEARCH is the existing paid bucket, not proof of a particular ad network.
+  if (params.googleAdsClick === true) {
+    return { acquisitionChannel: "PAID_SEARCH", aiReferrer: null };
+  }
 
   for (const ai of AI_REFERRER_DOMAINS) {
     if (ref.includes(ai.match) || source.includes(ai.label.toLowerCase())) {
@@ -137,7 +162,8 @@ export function emitPublicAttributionEvent(
       sessionKey,
       eventName,
       landingPath: pathname,
-      referrer: document.referrer || null,
+      referrer: sanitizeReferrerForAnalytics(document.referrer),
+      googleAdsClick: hasGoogleAdsClickSignal(params),
       utmSource: params.get("utm_source"),
       utmMedium: params.get("utm_medium"),
       utmCampaign: params.get("utm_campaign"),
