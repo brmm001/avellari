@@ -1,8 +1,8 @@
 import { afterEach, expect, it, vi } from "vitest";
 
-function browser(consent: string | null, pathname = "/", legacyConsent: string | null = null) {
+function browser(consent: string | null, pathname = "/", legacyConsent: string | null = null, hostname = "avellari.com.br") {
   const scripts: Array<{ id: string; src: string }> = [];
-  const w = { location: { pathname }, localStorage: { getItem: (key: string) => key === "av_ads_measurement_consent_v1" ? consent : legacyConsent } };
+  const w = { location: { pathname, hostname }, localStorage: { getItem: (key: string) => key === "av_ads_measurement_consent_v1" ? consent : legacyConsent } };
   vi.stubGlobal("window", w);
   vi.stubGlobal("document", {
     getElementById: (id: string) => scripts.find((s) => s.id === id),
@@ -81,4 +81,24 @@ it("sends only the configured conversion destination and deduplicates a successf
   expect(events().filter((e) => e[1] === "conversion")).toEqual([
     ["event", "conversion", { send_to: "AW-1234/example_Label" }],
   ]);
+});
+
+it.each([
+  ["avellari.com.br", "AW-625816226", undefined, true],
+  ["www.avellari.com.br", "AW-625816226", undefined, true],
+  ["preview.avellari.com.br", "AW-625816226", undefined, false],
+  ["avellari.com.br.example.net", "AW-625816226", undefined, false],
+  ["avellari.com.br", "AW-1234", undefined, false],
+  ["avellari.com.br", "AW-625816226", "", false],
+] as const)("only uses the verified fallback on the production domain and account (%s %s %s)", async (host, id, label, shouldReport) => {
+  const { events } = browser("granted", "/", null, host);
+  vi.resetModules();
+  vi.stubEnv("NEXT_PUBLIC_GOOGLE_ADS_ID", id);
+  vi.stubEnv("NEXT_PUBLIC_GOOGLE_ADS_CONVERSION_LABEL", label);
+  const ads = await import("../src/lib/google-ads");
+  ads.trackGoogleAdsApplication(solicitationId);
+  const [conversion, ...duplicates] = events().filter((e) => e[1] === "conversion");
+  expect(Boolean(conversion)).toBe(shouldReport);
+  expect(duplicates).toHaveLength(0);
+  if (shouldReport) expect(conversion[2]).toMatchObject({ send_to: /^AW-625816226\/[\w-]+$/ });
 });
