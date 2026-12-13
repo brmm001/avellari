@@ -92,10 +92,10 @@ interface SubmissionConfirmation {
 
 const PRESET_DAYS = [15, 30, 45, 60, 90] as const;
 const PRESET_AMOUNTS = [
+  { label: "R$ 1.200", cents: 120_000 },
   { label: "R$ 2.500", cents: 250_000 },
   { label: "R$ 5.000", cents: 500_000 },
   { label: "R$ 10.000", cents: 1_000_000 },
-  { label: "R$ 20.000", cents: 2_000_000 },
 ] as const;
 
 function formatAmountDisplay(cents: number): string {
@@ -162,7 +162,6 @@ export function AnticipationFlow({
   const [selectedDocType, setSelectedDocType] = useState("INVOICE");
   const [uploadedDocs, setUploadedDocs] = useState<UploadedDoc[]>([]);
   const [uploading, setUploading] = useState(false);
-  const [sendWithoutDocsNow, setSendWithoutDocsNow] = useState(false);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [marketingOptIn, setMarketingOptIn] = useState(false);
 
@@ -174,11 +173,12 @@ export function AnticipationFlow({
 
   const stepHeadingRef = useRef<HTMLHeadingElement>(null);
   const previousStepRef = useRef(step);
-  const stepTwoErrorRef = useRef<HTMLParagraphElement>(null);
+  const formErrorRef = useRef<HTMLParagraphElement>(null);
   const amountInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const simAbortRef = useRef<AbortController | null>(null);
-  const simStartedFiredRef = useRef(false);
+  const [interacted, setInteracted] = useState(false);
+  const identificationStarted = useRef(false);
   const simCompletedFiredRef = useRef(false);
 
   // The simulator and forms replace one another in place. Bring the new step
@@ -192,8 +192,8 @@ export function AnticipationFlow({
   }, [step]);
 
   useEffect(() => {
-    if (step !== 2 || !formError) return;
-    const feedback = stepTwoErrorRef.current;
+    if (!formError) return;
+    const feedback = formErrorRef.current;
     feedback?.focus({ preventScroll: true });
     feedback?.scrollIntoView({ block: "nearest", behavior: "instant" });
   }, [step, formError]);
@@ -282,6 +282,7 @@ export function AnticipationFlow({
       persist = true
     ) => {
       if (cents < 50_000) {
+        setSimLoading(false);
         setSimError(
           cents === 0
             ? "Informe quanto você tem para receber."
@@ -290,6 +291,7 @@ export function AnticipationFlow({
         return;
       }
       if (mode === "exact" && !/^\d{4}-\d{2}-\d{2}$/.test(dateIso)) {
+        setSimLoading(false);
         setSimError("Selecione uma data prevista válida.");
         return;
       }
@@ -325,7 +327,7 @@ export function AnticipationFlow({
           setSimError(data.error || "Não foi possível simular com estes valores.");
         } else {
           setSimulation(data);
-          if (!simCompletedFiredRef.current) {
+          if (persist && !simCompletedFiredRef.current) {
             simCompletedFiredRef.current = true;
             emitPublicAttributionEvent("simulation_completed");
           }
@@ -343,24 +345,27 @@ export function AnticipationFlow({
   );
 
   useEffect(() => {
+    // Keep the quote (including its ID) when moving to identification.
+    if (step !== 1) return;
+    setSimLoading(true);
     const t = setTimeout(() => {
-      runSimulation(
-        amountCents,
-        dateMode,
-        termDays,
-        exactDate,
-        null,
-        step === 1
-      );
+      runSimulation(amountCents, dateMode, termDays, exactDate, null, interacted);
     }, 150);
-    return () => clearTimeout(t);
-  }, [amountCents, dateMode, termDays, exactDate, runSimulation, step]);
+    return () => {
+      clearTimeout(t);
+      simAbortRef.current?.abort();
+    };
+  }, [amountCents, dateMode, termDays, exactDate, runSimulation, step, interacted]);
 
-  function handleAmountChange(raw: string) {
-    if (!simStartedFiredRef.current) {
-      simStartedFiredRef.current = true;
+  function startSimulation() {
+    if (!interacted) {
+      setInteracted(true);
       emitPublicAttributionEvent("simulation_started");
     }
+  }
+
+  function handleAmountChange(raw: string) {
+    startSimulation();
     // Allow natural Brazilian typing: "5000", "5.000", "5.000,50", "5000,50"
     const sanitized = raw.replace(/[^\d.,]/g, "");
     setAmountInput(sanitized);
@@ -374,10 +379,7 @@ export function AnticipationFlow({
   }
 
   function selectPresetAmount(cents: number) {
-    if (!simStartedFiredRef.current) {
-      simStartedFiredRef.current = true;
-      emitPublicAttributionEvent("simulation_started");
-    }
+    startSimulation();
     setAmountCents(cents);
     setAmountInput(formatAmountDisplay(cents));
   }
@@ -398,30 +400,37 @@ export function AnticipationFlow({
 
     const payerName = payerSearch.trim();
     if (fullName.trim().length < 3) {
+      emitPublicAttributionEvent("identification_invalid");
       setFormError("Informe seu nome completo.");
       return;
     }
     if (!isValidCPF(cpf)) {
+      emitPublicAttributionEvent("identification_invalid");
       setFormError("Verifique o CPF informado — os dígitos não conferem.");
       return;
     }
     if (onlyDigits(whatsapp).length < 10) {
+      emitPublicAttributionEvent("identification_invalid");
       setFormError("Informe um número de WhatsApp com DDD.");
       return;
     }
     if (!email.includes("@")) {
+      emitPublicAttributionEvent("identification_invalid");
       setFormError("Informe um e-mail válido.");
       return;
     }
     if (crmNumber.trim().length < 3) {
+      emitPublicAttributionEvent("identification_invalid");
       setFormError("Informe o número do seu CRM.");
       return;
     }
     if (payerName.length < 2) {
+      emitPublicAttributionEvent("identification_invalid");
       setFormError("Informe o hospital ou empresa responsável pelo pagamento.");
       return;
     }
     if (payerCnpjInput && !isValidCNPJ(payerCnpjInput)) {
+      emitPublicAttributionEvent("identification_invalid");
       setFormError("CNPJ do pagador inválido. Corrija ou deixe em branco para continuar.");
       return;
     }
@@ -457,6 +466,7 @@ export function AnticipationFlow({
       });
       const data = await res.json();
       if (!res.ok) {
+        emitPublicAttributionEvent("draft_save_failed");
         setFormError(data.error || "Não foi possível salvar seus dados.");
         return;
       }
@@ -497,6 +507,7 @@ export function AnticipationFlow({
       emitPublicAttributionEvent("generate_lead");
       setStep(3);
     } catch {
+      emitPublicAttributionEvent("draft_save_failed");
       setFormError("Erro de comunicação ao salvar o andamento.");
     } finally {
       setSubmitting(false);
@@ -524,7 +535,6 @@ export function AnticipationFlow({
           continue;
         }
         setUploadedDocs((prev) => [...prev, data.document]);
-        setSendWithoutDocsNow(false);
       }
     } catch {
       setFormError("Erro ao enviar documento. Tente novamente.");
@@ -617,16 +627,19 @@ export function AnticipationFlow({
     setFormError(null);
 
     if (personType === "PJ" && !isValidCNPJ(pjCnpj)) {
+      emitPublicAttributionEvent("submission_invalid");
       setFormError("Informe um CNPJ válido para recebimento como Pessoa Jurídica.");
       return;
     }
     if (!servicesConfirmed) {
+      emitPublicAttributionEvent("submission_invalid");
       setFormError(
         "Confirme que os serviços médicos correspondentes já foram realizados."
       );
       return;
     }
     if (!acceptedTerms) {
+      emitPublicAttributionEvent("submission_invalid");
       setFormError("Aceite os Termos de Uso e Política de Privacidade para continuar.");
       return;
     }
@@ -644,7 +657,7 @@ export function AnticipationFlow({
           servicesAlreadyPerformed: true,
           acceptedTermsPrivacy: true,
           marketingOptIn,
-          sendWithoutDocsNow: uploadedDocs.length === 0 || sendWithoutDocsNow,
+          sendWithoutDocsNow: uploadedDocs.length === 0,
           documentIds: uploadedDocs.map((d) => d.id),
           receivables: receivableItems.map((r) => ({
             description: r.description,
@@ -656,6 +669,7 @@ export function AnticipationFlow({
       });
       const data = await res.json();
       if (!res.ok) {
+        emitPublicAttributionEvent("submission_failed");
         setFormError(data.error || "Não foi possível concluir a solicitação.");
         return;
       }
@@ -666,6 +680,7 @@ export function AnticipationFlow({
       setConfirmation(data);
       setStep(4);
     } catch {
+      emitPublicAttributionEvent("submission_failed");
       setFormError("Erro de rede ao enviar sua solicitação.");
     } finally {
       setSubmitting(false);
@@ -849,8 +864,8 @@ export function AnticipationFlow({
       {step === 1 && (
         <div>
           <div className="flex items-center justify-between">
-            <h2 ref={stepHeadingRef} tabIndex={-1} className="scroll-mt-28 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#C4A875] focus:outline-none">
-              Simulação instantânea
+            <h2 ref={stepHeadingRef} tabIndex={-1} className="scroll-mt-28 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#45685D] focus:outline-none">
+              Simule online
             </h2>
             <span className="text-[11px] text-[#55615D]">Sem cadastro</span>
           </div>
@@ -861,7 +876,7 @@ export function AnticipationFlow({
               htmlFor="av-amount"
               className="block text-sm font-medium text-[#171B1D]"
             >
-              Quanto você tem para receber?
+              Valor total dos plantões realizados
             </label>
             <div className="relative mt-2">
               <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-base font-medium text-[#55615D]">
@@ -874,6 +889,7 @@ export function AnticipationFlow({
                 inputMode="decimal"
                 value={amountInput}
                 onChange={(e) => handleAmountChange(e.target.value)}
+                onFocus={(e) => e.currentTarget.select()}
                 onBlur={handleAmountBlur}
                 placeholder="5.000,00"
                 className="w-full border border-[#12382F]/22 bg-[#FFFFFF] py-3.5 pl-11 pr-4 text-2xl font-semibold tabular-nums text-[#12382F] transition-colors focus:border-[#12382F]"
@@ -904,13 +920,14 @@ export function AnticipationFlow({
           <div className="mt-5">
             <div className="flex items-center justify-between">
               <label className="text-sm font-medium text-[#171B1D]">
-                Quando você receberia?
+                Pagamento previsto
               </label>
               <button
                 type="button"
-                onClick={() =>
-                  setDateMode((m) => (m === "preset" ? "exact" : "preset"))
-                }
+                onClick={() => {
+                  startSimulation();
+                  setDateMode((m) => (m === "preset" ? "exact" : "preset"));
+                }}
                 className="text-xs font-medium text-[#12382F] underline underline-offset-4"
               >
                 {dateMode === "preset" ? "Informar data exata" : "Usar prazos rápidos"}
@@ -926,6 +943,7 @@ export function AnticipationFlow({
                       key={days}
                       type="button"
                       onClick={() => {
+                        startSimulation();
                         setTermDays(days);
                         setExactDate(addDaysISO(days));
                       }}
@@ -947,7 +965,7 @@ export function AnticipationFlow({
                   value={exactDate}
                   min={addDaysISO(5)}
                   max={addDaysISO(120)}
-                  onChange={(e) => setExactDate(e.target.value)}
+                  onChange={(e) => { startSimulation(); setExactDate(e.target.value); }}
                   className="w-full border border-[#12382F]/22 bg-[#FFFFFF] px-3.5 py-2.5 text-sm text-[#171B1D]"
                 />
               </div>
@@ -955,13 +973,50 @@ export function AnticipationFlow({
           </div>
 
           {/* Live Backend Calculation Breakdown */}
-          <div className="mt-6 border-t border-[#12382F]/12 pt-5">
+          <div className="mt-4 sm:mt-6 sm:border-t sm:border-[#12382F]/12 sm:pt-5">
             {simError ? (
               <p className="border-l-2 border-red-700 bg-red-50 px-3 py-2 text-xs text-red-800">
                 {simError}
               </p>
             ) : simulation ? (
               <div>
+                {/* Absolute Visual Spotlight on Net Value */}
+                <div aria-live="polite" aria-busy={simLoading} className="border border-[#12382F]/15 bg-[#F4F1EA] px-4 py-3">
+                  <p className="mb-2 flex flex-wrap justify-between gap-1 border-b border-[#12382F]/15 pb-2 text-xs text-[#55615D]">
+                    <span>Sem antecipar · {formatDateBR(simulation.expectedPaymentDate)}</span>
+                    <strong className="tabular-nums">{formatBRL(simulation.nominalCents)}</strong>
+                  </p>
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-medium uppercase tracking-[0.1em] text-[#55615D]">
+                      Com antecipação · estimativa
+                    </span>
+                    {simLoading && (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-[#12382F]" />
+                    )}
+                  </div>
+                  <p
+                    data-testid="simulator-net-value"
+                    className="font-editorial mt-1 text-4xl font-semibold tabular-nums leading-none text-[#12382F] sm:text-[2.75rem]"
+                  >
+                    {formatBRL(simulation.netCents)}
+                  </p>
+                  <p className="mt-2 text-xs text-[#12382F]">
+                    Custo total estimado em {simulation.termDays} dias: {formatBRL(simulation.totalCostCents)}
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2 py-6 text-xs text-[#55615D]">
+                <Loader2 className="h-4 w-4 animate-spin text-[#12382F]" />
+                Calculando com as condições vigentes...
+              </div>
+            )}
+
+            {simulation && !simError && (
+              <details className="mt-2 text-xs text-[#12382F]">
+                <summary className="cursor-pointer py-1 underline underline-offset-4">
+                  Como calculamos o valor?
+                </summary>
                 <div className="space-y-2 text-xs sm:text-[13px]">
                   <div className="flex justify-between">
                     <span className="text-[#55615D]">Valor dos seus plantões</span>
@@ -995,44 +1050,20 @@ export function AnticipationFlow({
                   )}
                 </div>
 
-                {/* Absolute Visual Spotlight on Net Value */}
-                <div className="mt-4 border border-[#12382F]/15 bg-[#F4F1EA] px-4 py-4">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-medium uppercase tracking-[0.1em] text-[#55615D]">
-                      Você poderá receber
-                    </span>
-                    {simLoading && (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin text-[#12382F]" />
-                    )}
-                  </div>
-                  <p
-                    data-testid="simulator-net-value"
-                    className="font-editorial mt-1 text-4xl font-semibold tabular-nums leading-none text-[#12382F] sm:text-[2.75rem]"
-                  >
-                    {formatBRL(simulation.netCents)}
-                  </p>
-                </div>
-              </div>
-            ) : (
-              <div className="flex items-center gap-2 py-6 text-xs text-[#55615D]">
-                <Loader2 className="h-4 w-4 animate-spin text-[#12382F]" />
-                Calculando com as condições vigentes...
-              </div>
+              </details>
             )}
-
             <button
               type="button"
               onClick={handleStartSolicitation}
               disabled={!simulation || simLoading || Boolean(simError)}
-              className="mt-5 flex w-full items-center justify-center gap-2 bg-[#12382F] px-6 py-4 text-sm font-semibold tracking-[0.01em] text-[#FFFFFF] transition-colors hover:bg-[#0B241E] disabled:opacity-50"
+              className="mt-3 flex w-full items-center justify-center gap-2 bg-[#12382F] px-6 py-4 text-sm font-semibold tracking-[0.01em] text-[#FFFFFF] transition-colors hover:bg-[#0B241E] disabled:opacity-50"
             >
-              Continuar para identificação
+              Solicitar antecipação
               <ArrowRight className="h-4 w-4" />
             </button>
 
             <p className="mt-3 text-[11px] leading-relaxed text-[#55615D]">
-              A seguir, informe seus dados e quem paga o plantão. Você pode enviar
-              comprovantes depois. O valor é estimado e sujeito à análise.
+              Você pode enviar os comprovantes depois. O pedido está sujeito à análise e só vira contrato se você aceitar a oferta.
             </p>
           </div>
         </div>
@@ -1043,6 +1074,17 @@ export function AnticipationFlow({
       {/* =================================================================== */}
       {step === 2 && (
         <form
+          onChange={() => {
+            if (!identificationStarted.current) {
+              identificationStarted.current = true;
+              emitPublicAttributionEvent("identification_started");
+            }
+          }}
+          onInvalidCapture={(event) => {
+            if (event.target === event.currentTarget.querySelector(":invalid")) {
+              emitPublicAttributionEvent("identification_invalid");
+            }
+          }}
           onSubmit={handleStep2Continue}
           data-clarity-mask="true"
           className="space-y-4"
@@ -1060,11 +1102,10 @@ export function AnticipationFlow({
 
           <div>
             <h2 ref={stepHeadingRef} tabIndex={-1} className="scroll-mt-28 font-editorial text-2xl font-semibold text-[#12382F] focus:outline-none">
-              Identificação e pagador
+              Seus dados e quem paga o plantão
             </h2>
             <p className="mt-1 text-sm text-[#55615D]">
-              Salve seus dados e o nome da empresa que paga o plantão. Ainda não
-              é preciso enviar comprovantes.
+              Informe seus dados e o nome do hospital, clínica ou cooperativa. O pagador não precisa ser parceiro da Avellari para você pedir a análise.
             </p>
           </div>
 
@@ -1221,7 +1262,7 @@ export function AnticipationFlow({
           </div>
 
           {formError && (
-            <p ref={stepTwoErrorRef} role="alert" tabIndex={-1} className="border-l-2 border-red-700 bg-red-50 px-3 py-2 text-sm text-red-800">
+            <p ref={formErrorRef} role="alert" tabIndex={-1} className="border-l-2 border-red-700 bg-red-50 px-3 py-2 text-sm text-red-800">
               {formError}
             </p>
           )}
@@ -1268,6 +1309,11 @@ export function AnticipationFlow({
       {/* =================================================================== */}
       {step === 3 && (
         <form
+          onInvalidCapture={(event) => {
+            if (event.target === event.currentTarget.querySelector(":invalid")) {
+              emitPublicAttributionEvent("submission_invalid");
+            }
+          }}
           onSubmit={handleFinalSubmit}
           data-clarity-mask="true"
           className="space-y-5"
@@ -1547,18 +1593,9 @@ export function AnticipationFlow({
             )}
 
             {uploadedDocs.length === 0 && (
-              <label className="mt-3 flex cursor-pointer items-start gap-2 text-xs text-[#55615D]">
-                <input
-                  type="checkbox"
-                  checked={sendWithoutDocsNow}
-                  onChange={(e) => setSendWithoutDocsNow(e.target.checked)}
-                  className="mt-0.5 accent-[#12382F]"
-                />
-                <span>
-                  Não estou com os documentos agora — enviar pré-solicitação e
-                  complementar depois.
-                </span>
-              </label>
+              <p className="mt-3 text-sm text-[#12382F]">
+                Sem documentos agora? Envie a pré-solicitação e anexe os comprovantes depois.
+              </p>
             )}
           </div>
 
@@ -1661,7 +1698,7 @@ export function AnticipationFlow({
           </div>
 
           {formError && (
-            <p className="border-l-2 border-red-700 bg-red-50 px-3 py-2 text-xs text-red-800">
+            <p ref={formErrorRef} role="alert" tabIndex={-1} className="border-l-2 border-red-700 bg-red-50 px-3 py-2 text-sm text-red-800">
               {formError}
             </p>
           )}
@@ -1680,7 +1717,7 @@ export function AnticipationFlow({
             </button>
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || uploading}
               className="flex flex-1 items-center justify-center gap-2 bg-[#12382F] px-5 py-3.5 text-sm font-semibold text-[#FFFFFF] transition-colors hover:bg-[#0B241E] disabled:opacity-50"
             >
               {submitting ? (
@@ -1691,7 +1728,7 @@ export function AnticipationFlow({
               ) : (
                 <>
                   <ShieldCheck className="h-4 w-4 text-[#C4A875]" />
-                  Solicitar minha antecipação
+                  {uploadedDocs.length ? "Enviar solicitação" : "Enviar pré-solicitação"}
                 </>
               )}
             </button>
