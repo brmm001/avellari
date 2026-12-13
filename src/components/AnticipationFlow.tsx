@@ -172,11 +172,31 @@ export function AnticipationFlow({
   const [confirmation, setConfirmation] =
     useState<SubmissionConfirmation | null>(null);
 
+  const stepHeadingRef = useRef<HTMLHeadingElement>(null);
+  const previousStepRef = useRef(step);
+  const stepTwoErrorRef = useRef<HTMLParagraphElement>(null);
   const amountInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const simAbortRef = useRef<AbortController | null>(null);
   const simStartedFiredRef = useRef(false);
   const simCompletedFiredRef = useRef(false);
+
+  // The simulator and forms replace one another in place. Bring the new step
+  // into view without opening the mobile keyboard before the visitor is ready.
+  useEffect(() => {
+    if (previousStepRef.current === step) return;
+    previousStepRef.current = step;
+    const heading = stepHeadingRef.current;
+    heading?.focus({ preventScroll: true });
+    heading?.scrollIntoView({ block: "start", behavior: "instant" });
+  }, [step]);
+
+  useEffect(() => {
+    if (step !== 2 || !formError) return;
+    const feedback = stepTwoErrorRef.current;
+    feedback?.focus({ preventScroll: true });
+    feedback?.scrollIntoView({ block: "nearest", behavior: "instant" });
+  }, [step, formError]);
 
   // Capture URL query UTMs / coupon / resume token once on mount
   useEffect(() => {
@@ -399,6 +419,10 @@ export function AnticipationFlow({
     }
     if (payerName.length < 2) {
       setFormError("Informe o hospital ou empresa responsável pelo pagamento.");
+      return;
+    }
+    if (payerCnpjInput && !isValidCNPJ(payerCnpjInput)) {
+      setFormError("CNPJ do pagador inválido. Corrija ou deixe em branco para continuar.");
       return;
     }
 
@@ -672,7 +696,7 @@ export function AnticipationFlow({
           </span>
         </div>
 
-        <h2 className="font-editorial mt-4 text-3xl font-semibold text-[#12382F]">
+        <h2 ref={stepHeadingRef} tabIndex={-1} className="scroll-mt-28 font-editorial mt-4 text-3xl font-semibold text-[#12382F] focus:outline-none">
           Sua solicitação foi recebida!
         </h2>
         <p className="mt-2 text-sm leading-relaxed text-[#55615D]">
@@ -825,9 +849,9 @@ export function AnticipationFlow({
       {step === 1 && (
         <div>
           <div className="flex items-center justify-between">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#C4A875]">
+            <h2 ref={stepHeadingRef} tabIndex={-1} className="scroll-mt-28 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#C4A875] focus:outline-none">
               Simulação instantânea
-            </p>
+            </h2>
             <span className="text-[11px] text-[#55615D]">Sem cadastro</span>
           </div>
 
@@ -1002,13 +1026,13 @@ export function AnticipationFlow({
               disabled={!simulation || simLoading || Boolean(simError)}
               className="mt-5 flex w-full items-center justify-center gap-2 bg-[#12382F] px-6 py-4 text-sm font-semibold tracking-[0.01em] text-[#FFFFFF] transition-colors hover:bg-[#0B241E] disabled:opacity-50"
             >
-              Quero receber antecipadamente
+              Continuar para identificação
               <ArrowRight className="h-4 w-4" />
             </button>
 
             <p className="mt-3 text-[11px] leading-relaxed text-[#55615D]">
-              Simulação estimada, sujeita à análise do recebível, do pagador e
-              do parceiro financeiro.
+              A seguir, informe seus dados e quem paga o plantão. Você pode enviar
+              comprovantes depois. O valor é estimado e sujeito à análise.
             </p>
           </div>
         </div>
@@ -1035,98 +1059,107 @@ export function AnticipationFlow({
           />
 
           <div>
-            <h2 className="font-editorial text-2xl font-semibold text-[#12382F]">
-              Seus dados e origem do recebível
+            <h2 ref={stepHeadingRef} tabIndex={-1} className="scroll-mt-28 font-editorial text-2xl font-semibold text-[#12382F] focus:outline-none">
+              Identificação e pagador
             </h2>
-            <p className="mt-1 text-xs text-[#55615D]">
-              Somente o essencial para iniciarmos sua análise e salvar seu
-              andamento com segurança.
+            <p className="mt-1 text-sm text-[#55615D]">
+              Salve seus dados e o nome da empresa que paga o plantão. Ainda não
+              é preciso enviar comprovantes.
             </p>
           </div>
 
           <div className="grid gap-3.5 sm:grid-cols-2">
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-[#171B1D]">
+              <label htmlFor="av-ident-name" className="block text-xs font-medium text-[#171B1D]">
                 Nome completo
               </label>
               <input
                 type="text"
                 required
+                id="av-ident-name"
+                autoComplete="name"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Dr(a). Nome Completo"
-                className="mt-1 w-full border border-[#12382F]/22 px-3.5 py-2.5 text-sm text-[#171B1D]"
+                className="mt-1 w-full border border-[#12382F]/22 px-3.5 py-2.5 text-base sm:text-sm text-[#171B1D]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#171B1D]">
+              <label htmlFor="av-ident-cpf" className="block text-xs font-medium text-[#171B1D]">
                 CPF
               </label>
               <input
                 type="text"
                 inputMode="numeric"
                 required
+                id="av-ident-cpf"
                 value={cpf}
                 onChange={(e) => setCpf(formatCPFInput(e.target.value))}
                 placeholder="000.000.000-00"
-                className="mt-1 w-full border border-[#12382F]/22 px-3.5 py-2.5 text-sm tabular-nums text-[#171B1D]"
+                className="mt-1 w-full border border-[#12382F]/22 px-3.5 py-2.5 text-base sm:text-sm tabular-nums text-[#171B1D]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#171B1D]">
+              <label htmlFor="av-ident-phone" className="block text-xs font-medium text-[#171B1D]">
                 WhatsApp
               </label>
               <input
                 type="tel"
                 inputMode="tel"
                 required
+                id="av-ident-phone"
+                autoComplete="tel-national"
                 value={whatsapp}
                 onChange={(e) => setWhatsapp(formatPhoneInput(e.target.value))}
                 placeholder="(11) 99999-9999"
-                className="mt-1 w-full border border-[#12382F]/22 px-3.5 py-2.5 text-sm tabular-nums text-[#171B1D]"
+                className="mt-1 w-full border border-[#12382F]/22 px-3.5 py-2.5 text-base sm:text-sm tabular-nums text-[#171B1D]"
               />
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-[#171B1D]">
+              <label htmlFor="av-ident-email" className="block text-xs font-medium text-[#171B1D]">
                 E-mail
               </label>
               <input
                 type="email"
                 required
+                id="av-ident-email"
+                autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="seu.email@exemplo.com.br"
-                className="mt-1 w-full border border-[#12382F]/22 px-3.5 py-2.5 text-sm text-[#171B1D]"
+                className="mt-1 w-full border border-[#12382F]/22 px-3.5 py-2.5 text-base sm:text-sm text-[#171B1D]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#171B1D]">
+              <label htmlFor="av-ident-crm" className="block text-xs font-medium text-[#171B1D]">
                 CRM
               </label>
               <input
                 type="text"
                 required
+                id="av-ident-crm"
                 value={crmNumber}
                 onChange={(e) => setCrmNumber(e.target.value)}
                 placeholder="123456"
-                className="mt-1 w-full border border-[#12382F]/22 px-3.5 py-2.5 text-sm tabular-nums text-[#171B1D]"
+                className="mt-1 w-full border border-[#12382F]/22 px-3.5 py-2.5 text-base sm:text-sm tabular-nums text-[#171B1D]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#171B1D]">
+              <label htmlFor="av-ident-crm-uf" className="block text-xs font-medium text-[#171B1D]">
                 UF do CRM
               </label>
               <select
+                id="av-ident-crm-uf"
                 value={crmUf}
                 onChange={(e) =>
                   setCrmUf(e.target.value as (typeof UF_LIST)[number])
                 }
-                className="mt-1 w-full border border-[#12382F]/22 bg-[#FFFFFF] px-3 py-2.5 text-sm text-[#171B1D]"
+                className="mt-1 w-full border border-[#12382F]/22 bg-[#FFFFFF] px-3 py-2.5 text-base sm:text-sm text-[#171B1D]"
               >
                 {UF_LIST.map((uf) => (
                   <option key={uf} value={uf}>
@@ -1140,38 +1173,55 @@ export function AnticipationFlow({
           {/* Manual Payer Input (Hospital / Company Name + Optional CNPJ) */}
           <div className="pt-1 space-y-2.5">
             <div>
-              <label className="block text-xs font-medium text-[#171B1D]">
+              <label htmlFor="av-ident-payer" className="block text-xs font-medium text-[#171B1D]">
                 Hospital ou empresa responsável pelo pagamento
               </label>
               <input
                 type="text"
                 required
+                id="av-ident-payer"
                 value={payerSearch}
                 onChange={(e) => setPayerSearch(e.target.value)}
                 placeholder="Digite o nome do hospital, clínica ou cooperativa"
-                className="mt-1 w-full border border-[#12382F]/22 px-3.5 py-2.5 text-sm text-[#171B1D]"
+                className="mt-1 w-full border border-[#12382F]/22 px-3.5 py-2.5 text-base sm:text-sm text-[#171B1D]"
               />
             </div>
 
-            <div>
-              <label className="block text-[11px] font-medium text-[#55615D]">
-                CNPJ do pagador (opcional — não bloqueia sua pré-solicitação)
+            <details open={payerCnpjInput ? true : undefined}>
+              <summary className="min-h-11 cursor-pointer py-3 text-xs font-medium text-[#12382F]">
+                Adicionar CNPJ do pagador (opcional)
+              </summary>
+              <label htmlFor="av-ident-payer-cnpj" className="block text-xs font-medium text-[#55615D]">
+                CNPJ do pagador (opcional)
               </label>
               <input
+                id="av-ident-payer-cnpj"
                 type="text"
                 inputMode="numeric"
                 value={payerCnpjInput}
                 onChange={(e) =>
                   setPayerCnpjInput(formatCNPJInput(e.target.value))
                 }
-                placeholder="00.000.000/0001-00 (se souber)"
-                className="mt-1 w-full border border-[#12382F]/20 px-3 py-2 text-xs tabular-nums text-[#171B1D]"
+                placeholder="00.000.000/0001-00"
+                className="mt-1 w-full border border-[#12382F]/20 px-3 py-2.5 text-base sm:text-sm tabular-nums text-[#171B1D]"
               />
-            </div>
+              {payerCnpjInput && (
+                <button
+                  type="button"
+                  className="mt-1 min-h-11 text-xs font-medium text-[#12382F] underline"
+                  onClick={() => {
+                    setPayerCnpjInput("");
+                    setFormError(null);
+                  }}
+                >
+                  Remover CNPJ opcional
+                </button>
+              )}
+            </details>
           </div>
 
           {formError && (
-            <p className="border-l-2 border-red-700 bg-red-50 px-3 py-2 text-xs text-red-800">
+            <p ref={stepTwoErrorRef} role="alert" tabIndex={-1} className="border-l-2 border-red-700 bg-red-50 px-3 py-2 text-sm text-red-800">
               {formError}
             </p>
           )}
@@ -1200,7 +1250,7 @@ export function AnticipationFlow({
                 </>
               ) : (
                 <>
-                  Continuar para comprovação
+                  Salvar e continuar
                   <ArrowRight className="h-4 w-4" />
                 </>
               )}
@@ -1223,7 +1273,7 @@ export function AnticipationFlow({
           className="space-y-5"
         >
           <div>
-            <h2 className="font-editorial text-2xl font-semibold text-[#12382F]">
+            <h2 ref={stepHeadingRef} tabIndex={-1} className="scroll-mt-28 font-editorial text-2xl font-semibold text-[#12382F] focus:outline-none">
               Comprovação e conclusão
             </h2>
             <p className="mt-1 text-xs text-[#55615D]">
