@@ -542,6 +542,7 @@ export function AdminFinanceGrowthViews({
       {/* MARKETING, UTMs, CUPONS & INDICAÇÕES */}
       {section === "marketing" && growth && (
         <div className="space-y-5">
+          <DirectCampaign />
           <div className="border-l-2 border-[#C4A875] bg-[#FFFFFF] px-4 py-3 text-[#55615D]">
             <strong className="text-[#12382F]">Compliance de Mídia:</strong>{" "}
             Eventos de conversão enviam exclusivamente parâmetros agregados e
@@ -1128,4 +1129,38 @@ export function AdminFinanceGrowthViews({
       )}
     </div>
   );
+}
+
+
+function DirectCampaign() {
+  const channels = [
+    ["instagram", "social", "Fez o plantão e o pagamento ficou para daqui a 60 dias? Simule a antecipação na Avellari e confira o custo e o valor líquido."],
+    ["grupo", "comunidade", "Para quem faz plantões e recebe em outra data, a Avellari permite comparar o valor a receber com o líquido estimado da antecipação. Faça a simulação antes de decidir."],
+    ["whatsapp", "optin", "Olá! Aqui é o Brayan, da Avellari. Conforme você pediu, segue o simulador de plantões. Se quiser ajuda com o prazo, responda por aqui. Para encerrar o contato, escreva SAIR."],
+    ["bio", "social", "Quanto do seu plantão você receberia antecipando? Confira a estimativa na Avellari."],
+    ["parceiro", "parceria", "Trabalha por escala? Veja quanto custaria antecipar os plantões já realizados e compare com o pagamento na data prevista."]
+  ];
+  const [index, change] = useState(0);
+  const [code, edit] = useState("pr01");
+  const [notice, inform] = useState("");
+  const [channel, medium, copy] = channels[index];
+  const query = new URLSearchParams({utm_source: channel+"_"+code, utm_medium: medium, utm_campaign:"plantao_pr"});
+  const link = (typeof window === "undefined" ? "" : window.location.origin) + "/plantao?" + query;
+  const message = copy + " Condições sujeitas à análise. " + link;
+  return <section className="bg-white p-5 space-y-3 border border-[#12382F]/20">
+    <h3 className="text-lg font-semibold">Captação de plantonistas</h3>
+    <p>Use um código por publicação, sem dados pessoais. Compare as origens na tabela de conversão. Publique em grupos com autorização e use WhatsApp apenas para contatos solicitados.</p>
+    <label>Canal <select className="border p-2 mr-4" value={index} onChange={e=>{change(Number(e.target.value)); inform("");}}>
+      {channels.map(([name],i)=><option key={name} value={i}>{name}</option>)}
+    </select></label>
+    <label>Código <input className="border p-2" maxLength={18} value={code} onChange={e=>{edit(e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g,"")); inform("");}}/></label>
+    {code ? <>
+      <textarea aria-label="Mensagem para divulgação" readOnly className="block w-full border p-3" rows={5} value={message}/>
+      {[link,message].map((value,i)=><button type="button" key={i} className="mr-2 bg-[#12382F] text-white px-4 py-2" onClick={async()=>{
+        try {await navigator.clipboard.writeText(value); inform(i?"Mensagem copiada":"Link copiado");}
+        catch {inform("Selecione o texto acima e copie manualmente.");}
+      }}>{i?"Copiar mensagem":"Copiar link"}</button>)}
+      <span role="status">{notice}</span>
+    </> : <p>Preencha o código para gerar o link.</p>}
+  </section>;
 }
