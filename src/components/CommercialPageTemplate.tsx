@@ -87,10 +87,10 @@ export function CommercialPageTemplate(props: CommercialPageProps) {
               <div className="mt-6 flex flex-wrap gap-3">
                 {props.showSimulator === false && (
                   <Link
-                    href="/#simulador"
+                    href="/credenciamento"
                     className="bg-[#12382F] px-6 py-3.5 text-sm font-semibold text-[#FFFFFF] hover:bg-[#0B241E]"
                   >
-                    Simular antecipação
+                    Solicitar credenciamento
                   </Link>
                 )}
                 {props.secondaryCta && (
@@ -117,7 +117,7 @@ export function CommercialPageTemplate(props: CommercialPageProps) {
                     Governança para Instituições de Saúde
                   </p>
                   <h2 className="font-editorial text-2xl font-semibold text-[#12382F]">
-                    Painel dedicado com isolamento multi-tenant
+                    Confirme os plantões da sua equipe em lote
                   </h2>
                   <p className="text-sm leading-relaxed text-[#55615D]">
                     Confirme escalas e recebíveis em lote, acompanhe cessões com
@@ -133,10 +133,10 @@ export function CommercialPageTemplate(props: CommercialPageProps) {
                       Acessar Painel das Empresas
                     </Link>
                     <Link
-                      href="/contato"
+                      href="/credenciamento"
                       className="border border-[#12382F]/25 px-5 py-3 text-xs font-medium text-[#12382F]"
                     >
-                      Falar com especialistas
+                      Quero credenciar minha empresa
                     </Link>
                   </div>
                 </div>

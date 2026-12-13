@@ -58,6 +58,7 @@ export interface GrowthPayload {
     email: string | null;
     whatsapp: string | null;
     crmUf: string | null;
+    notes?: string | null;
     stage: string;
     utmSource: string | null;
     utmCampaign: string | null;
@@ -468,14 +469,18 @@ export function AdminFinanceGrowthViews({
                   <div>
                     <p className="font-semibold text-[#171B1D]">
                       {l.fullName} {l.crmUf ? `(CRM/${l.crmUf})` : ""} ·{" "}
-                      <span className="text-[#12382F]">{l.stage}</span>
+                      <span className="text-[#12382F]">{l.stage === "INSTITUTION" ? "Credenciamento de empresa" : l.stage}</span>
                     </p>
                     <p className="text-[#55615D]">
                       {l.email || "—"} · {l.whatsapp || "—"} · Origem:{" "}
                       {l.utmSource || "Direto"}
                     </p>
                   </div>
-                  <div className="flex flex-wrap gap-1.5">
+                  {l.stage === "INSTITUTION" ? <div>
+                    <p>{l.notes}</p>
+                    <p>{l.utmCampaign} · {new Date(l.updatedAt).toLocaleDateString("pt-BR")}</p>
+                    {l.whatsapp && <a className="underline font-semibold" target="_blank" rel="noopener noreferrer" href={"https://wa.me/55"+l.whatsapp.replace(/\D/g,"")}>Abrir WhatsApp da empresa</a>}
+                  </div> : (<div className="flex flex-wrap gap-1.5">
                     <button
                       type="button"
                       onClick={() =>
@@ -514,7 +519,7 @@ export function AdminFinanceGrowthViews({
                     >
                       Recuperar E-mail
                     </button>
-                  </div>
+                  </div>)}
                 </div>
               ))}
             </div>

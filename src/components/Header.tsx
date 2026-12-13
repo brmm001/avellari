@@ -27,7 +27,7 @@ export function Header() {
             Como funciona
           </Link>
           <Link
-            href="/#para-empresas"
+            href="/credenciamento"
             className="text-[13px] font-medium tracking-[0.01em] text-[#171B1D]/80 transition-colors hover:text-[#12382F]"
           >
             Para empresas
@@ -75,7 +75,7 @@ export function Header() {
               Como funciona
             </Link>
             <Link
-              href="/#para-empresas"
+              href="/credenciamento"
               onClick={() => setMobileOpen(false)}
               className="py-1.5 text-sm font-medium text-[#171B1D]"
             >

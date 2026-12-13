@@ -371,7 +371,7 @@ export default function HomePage() {
                   Para empresas médicas
                 </p>
                 <h2 className="font-editorial mt-2 text-3xl font-semibold text-[#12382F] sm:text-4xl">
-                  Ofereça liquidez facultativa ao corpo clínico sem alterar seu
+                  Ofereça antecipação de plantões sem mudar seu
                   calendário de pagamentos.
                 </h2>
                 <p className="mt-4 text-sm leading-relaxed text-[#55615D] sm:text-base">
@@ -383,10 +383,10 @@ export default function HomePage() {
                 </p>
                 <div className="mt-6 flex flex-wrap gap-3">
                   <Link
-                    href="/empresas"
+                    href="/credenciamento"
                     className="bg-[#12382F] px-6 py-3 text-sm font-semibold text-[#FFFFFF] transition-colors hover:bg-[#0B241E]"
                   >
-                    Acessar Painel das Empresas
+                    Quero credenciar minha empresa
                   </Link>
                   <Link
                     href="/para-hospitais"
