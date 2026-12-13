@@ -21,9 +21,9 @@ import { FREE_TOOLS } from "@/lib/tools-data";
 import { INSIGHTS_ARTICLES } from "@/lib/insights-data";
 
 export const metadata: Metadata = buildPageMetadata({
-  title: "Antecipação de Plantões Médicos | Simule Online | Avellari",
+  title: "Antecipação de Plantões Médicos | Simule sem Cadastro | Avellari",
   description:
-    "Simule a antecipação dos seus plantões e honorários médicos sem cadastro inicial. Confira as condições estimadas e envie sua solicitação online pela Avellari.",
+    "Veja quanto você pode receber pelos plantões já realizados e o custo estimado em reais. Simule sem cadastro e envie os comprovantes depois. Sujeito à análise.",
   path: "/",
   keywords: [
     "antecipação de plantões médicos",
@@ -50,7 +50,7 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     question: "Meu hospital precisa ser parceiro?",
     answer:
-      "Não é obrigatório. Você pode selecionar empresas já cadastradas ou informar manualmente o nome e CNPJ do hospital, clínica ou cooperativa responsável pelo pagamento. A viabilidade dependerá da validação do recebível e análise do pagador.",
+      "Não. Para solicitar a análise, informe o nome do hospital, clínica ou cooperativa que vai pagar. O CNPJ do pagador é opcional nesta etapa. A viabilidade dependerá da validação do recebível e análise do pagador.",
   },
   {
     question: "Quanto custa antecipar?",
@@ -83,11 +83,11 @@ export default function HomePage() {
   const jsonLd = buildGraphJsonLd([
     buildWebPageSchema({
       path: "/",
-      name: "Antecipação de Plantões Médicos | Simule Online | Avellari",
+      name: "Antecipação de Plantões Médicos | Simule sem Cadastro | Avellari",
       description:
-        "Simule a antecipação dos seus plantões e honorários médicos sem cadastro inicial. Confira as condições estimadas e envie sua solicitação online pela Avellari.",
+        "Veja quanto você pode receber pelos plantões já realizados e o custo estimado em reais. Simule sem cadastro e envie os comprovantes depois. Sujeito à análise.",
       datePublished: "2026-12-09",
-      dateModified: "2026-12-09",
+      dateModified: "2026-12-13",
     }),
     buildServiceSchema({
       path: "/",
@@ -112,23 +112,22 @@ export default function HomePage() {
         <section className="mx-auto max-w-6xl px-4 pb-14 pt-3 sm:pt-6 sm:px-6 lg:px-8 lg:pb-24 lg:pt-14">
           <div className="grid items-start gap-4 sm:gap-8 lg:grid-cols-12 lg:gap-12">
             <div className="lg:col-span-6 lg:pt-5">
-              <p className="hidden text-[11px] font-semibold uppercase tracking-[0.2em] text-[#12382F]/75 sm:block">
-                Avellari · Inteligência financeira para médicos
+              <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#12382F]/80 sm:text-[11px]">
+                Antecipação de plantões médicos
               </p>
 
               <h1 className="font-editorial text-[2rem] font-semibold leading-[1.06] tracking-[-0.01em] text-[#12382F] sm:mt-3 sm:text-5xl lg:text-[3.5rem]">
-                Antecipe seus plantões médicos{" "}
+                Já fez o plantão?{" "}
                 <span className="italic font-normal text-[#171B1D]">
-                  e receba antes
+                  Simule quanto pode receber.
                 </span>
               </h1>
 
-              <p className="hidden sm:block mt-3 max-w-lg text-sm leading-relaxed text-[#55615D] sm:mt-4 sm:text-base">
+              <p className="mt-3 hidden max-w-lg sm:block text-sm leading-relaxed text-[#55615D] sm:mt-4 sm:text-base">
                 <strong className="font-semibold text-[#171B1D]">
-                  12 horas trabalhando. 60 dias esperando?
+                  Antecipação de plantões médicos para PF e PJ.
                 </strong>{" "}
-                Simule a antecipação dos honorários dos seus plantões realizados
-                sem cadastro prévio e envie sua solicitação em minutos.
+                Veja o custo em reais antes de decidir. Seu hospital não precisa ser parceiro para você solicitar a análise.
               </p>
 
               <div className="mt-9 hidden border-t border-[#12382F]/14 pt-6 lg:block">

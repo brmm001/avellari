@@ -92,10 +92,10 @@ interface SubmissionConfirmation {
 
 const PRESET_DAYS = [15, 30, 45, 60, 90] as const;
 const PRESET_AMOUNTS = [
+  { label: "R$ 1.200", cents: 120_000 },
   { label: "R$ 2.500", cents: 250_000 },
   { label: "R$ 5.000", cents: 500_000 },
   { label: "R$ 10.000", cents: 1_000_000 },
-  { label: "R$ 20.000", cents: 2_000_000 },
 ] as const;
 
 function formatAmountDisplay(cents: number): string {
@@ -864,8 +864,8 @@ export function AnticipationFlow({
       {step === 1 && (
         <div>
           <div className="flex items-center justify-between">
-            <h2 ref={stepHeadingRef} tabIndex={-1} className="scroll-mt-28 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#C4A875] focus:outline-none">
-              Simulação instantânea
+            <h2 ref={stepHeadingRef} tabIndex={-1} className="scroll-mt-28 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#45685D] focus:outline-none">
+              Simule online
             </h2>
             <span className="text-[11px] text-[#55615D]">Sem cadastro</span>
           </div>
@@ -876,7 +876,7 @@ export function AnticipationFlow({
               htmlFor="av-amount"
               className="block text-sm font-medium text-[#171B1D]"
             >
-              Quanto você tem para receber?
+              Valor total dos plantões realizados
             </label>
             <div className="relative mt-2">
               <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-base font-medium text-[#55615D]">
@@ -920,7 +920,7 @@ export function AnticipationFlow({
           <div className="mt-5">
             <div className="flex items-center justify-between">
               <label className="text-sm font-medium text-[#171B1D]">
-                Quando você receberia?
+                Pagamento previsto
               </label>
               <button
                 type="button"
@@ -981,10 +981,14 @@ export function AnticipationFlow({
             ) : simulation ? (
               <div>
                 {/* Absolute Visual Spotlight on Net Value */}
-                <div className="border border-[#12382F]/15 bg-[#F4F1EA] px-4 py-3">
+                <div aria-live="polite" aria-busy={simLoading} className="border border-[#12382F]/15 bg-[#F4F1EA] px-4 py-3">
+                  <p className="mb-2 flex flex-wrap justify-between gap-1 border-b border-[#12382F]/15 pb-2 text-xs text-[#55615D]">
+                    <span>Sem antecipar · {formatDateBR(simulation.expectedPaymentDate)}</span>
+                    <strong className="tabular-nums">{formatBRL(simulation.nominalCents)}</strong>
+                  </p>
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-medium uppercase tracking-[0.1em] text-[#55615D]">
-                      Valor líquido estimado
+                      Com antecipação · estimativa
                     </span>
                     {simLoading && (
                       <Loader2 className="h-3.5 w-3.5 animate-spin text-[#12382F]" />
@@ -1011,7 +1015,7 @@ export function AnticipationFlow({
             {simulation && !simError && (
               <details className="mt-2 text-xs text-[#12382F]">
                 <summary className="cursor-pointer py-1 underline underline-offset-4">
-                  Ver custos e data de pagamento
+                  Como calculamos o valor?
                 </summary>
                 <div className="space-y-2 text-xs sm:text-[13px]">
                   <div className="flex justify-between">
@@ -1059,8 +1063,7 @@ export function AnticipationFlow({
             </button>
 
             <p className="mt-3 text-[11px] leading-relaxed text-[#55615D]">
-              A seguir, informe seus dados e quem paga o plantão. Você pode enviar
-              comprovantes depois. O valor é estimado e sujeito à análise.
+              Você pode enviar os comprovantes depois. O pedido está sujeito à análise e só vira contrato se você aceitar a oferta.
             </p>
           </div>
         </div>
@@ -1099,11 +1102,10 @@ export function AnticipationFlow({
 
           <div>
             <h2 ref={stepHeadingRef} tabIndex={-1} className="scroll-mt-28 font-editorial text-2xl font-semibold text-[#12382F] focus:outline-none">
-              Identificação e pagador
+              Seus dados e quem paga o plantão
             </h2>
             <p className="mt-1 text-sm text-[#55615D]">
-              Salve seus dados e o nome da empresa que paga o plantão. Ainda não
-              é preciso enviar comprovantes.
+              Informe seus dados e o nome do hospital, clínica ou cooperativa. O pagador não precisa ser parceiro da Avellari para você pedir a análise.
             </p>
           </div>
 
