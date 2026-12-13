@@ -117,6 +117,21 @@ interface SolicitationCard {
 
 interface OverviewPayload {
   adminUser: { fullName: string; email: string; role: string };
+  commercialValidation?: {
+    started_at: string;
+    sessions: string | number;
+    simulation_intents: string | number;
+    anticipation_intents: string | number;
+    candidate_doctors: string | number;
+    submitted_doctors: string | number;
+    submitted_cents: string | number;
+    verified_external_doctors: string | number;
+    qualified_requests: string | number;
+    qualified_cents: string | number;
+    accepted_offers: string | number;
+    legacy_test_accounts: string | number;
+    unverified_review_accounts: string | number;
+  } | null;
   kpis: {
     simulationsCount: number;
     doctorsCount: number;
@@ -332,10 +347,41 @@ export default function AdminPanelPage() {
               {/* VISÃO GERAL */}
               {section === "visao-geral" && overview && (
                 <div className="space-y-6">
+                  <div className="border border-[#12382F]/20 bg-white p-5">
+                    <h2 className="font-semibold text-[#12382F]">Validação comercial — FIDC</h2>
+                    {overview.commercialValidation ? (
+                      <>
+                        <p className="mt-1 text-xs text-[#55615D]">
+                          Nova base desde {new Date(overview.commercialValidation.started_at).toLocaleString("pt-BR", {timeZone:"America/Sao_Paulo"})}. Registros anteriores e testes não entram nesta validação. Sessões podem incluir robôs e acessos internos.
+                        </p>
+                        <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
+                          {[
+                            ["Sessões observadas", overview.commercialValidation.sessions],
+                            ["Interações com simulador", overview.commercialValidation.simulation_intents],
+                            ["Inícios de solicitação", overview.commercialValidation.anticipation_intents],
+                            ["Médicos candidatos (não verificados)", overview.commercialValidation.candidate_doctors],
+                            ["Médicos com pedido enviado", overview.commercialValidation.submitted_doctors],
+                            ["Volume solicitado (não verificado)", formatBRL(Number(overview.commercialValidation.submitted_cents))],
+                            ["Médicos externos verificados", overview.commercialValidation.verified_external_doctors],
+                            ["Pedidos qualificados", overview.commercialValidation.qualified_requests],
+                            ["Volume qualificado", formatBRL(Number(overview.commercialValidation.qualified_cents))],
+                            ["Ofertas aceitas por externos", overview.commercialValidation.accepted_offers],
+                          ].map(([label, value]) => (
+                            <div key={label} className="border border-[#12382F]/10 p-3">
+                              <p className="text-xs text-[#55615D]">{label}</p>
+                              <p className="mt-1 text-xl font-semibold text-[#12382F]">{value}</p>
+                            </div>
+                          ))}
+                        </div>
+                        <p className="mt-3 text-xs text-[#55615D]">Contas de teste segregadas: {overview.commercialValidation.legacy_test_accounts}. Contas em revisão: {overview.commercialValidation.unverified_review_accounts}. Volume qualificado exige origem externa confirmada, pedido enviado, serviço realizado e comprovação documental e do pagador. Não representa carteira financiada.</p>
+                      </>
+                    ) : <p className="mt-2 text-sm text-amber-800">Base comercial indisponível. Não utilizar totais históricos para o FIDC.</p>}
+                  </div>
+                  <p className="border-l-2 border-amber-700 bg-white px-4 py-3 text-xs text-[#55615D]">Atenção: os indicadores operacionais históricos abaixo incluem testes e demonstrações. Não representam demanda externa validada.</p>
                   <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     <div className="border border-[#12382F]/14 bg-[#FFFFFF] p-5">
                       <span className="text-[11px] uppercase tracking-[0.12em] text-[#55615D]">
-                        Simulações realizadas
+                        Registros de simulação (histórico)
                       </span>
                       <p className="font-editorial mt-1 text-3xl font-semibold text-[#12382F]">
                         {overview.kpis.simulationsCount}

@@ -77,6 +77,31 @@ async function main() {
       END $$;
     `);
 
+    await pool.query(`
+CREATE TABLE IF NOT EXISTS commercial_validation_baseline (id integer PRIMARY KEY CHECK (id=1), started_at timestamptz NOT NULL DEFAULT now());
+INSERT INTO commercial_validation_baseline(id) VALUES(1) ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS commercial_validation_review (doctor_id uuid PRIMARY KEY REFERENCES doctors(id), classification text NOT NULL CHECK (classification IN ('TEST','UNVERIFIED','EXTERNAL')), reviewed_at timestamptz NOT NULL DEFAULT now(), evidence text NOT NULL);
+INSERT INTO commercial_validation_review(doctor_id,classification,evidence) SELECT d.id, CASE WHEN lower(coalesce(u.email,'')||' '||coalesce(u.full_name,'')) ~ '(teste|test|demo|example|exemplo|seed)' THEN 'TEST' ELSE 'UNVERIFIED' END, 'Registro anterior à validação comercial; não utilizar como prova de demanda externa' FROM doctors d JOIN users u ON u.id=d.user_id CROSS JOIN commercial_validation_baseline b WHERE d.created_at < b.started_at ON CONFLICT DO NOTHING;
+CREATE OR REPLACE VIEW commercial_validation_summary AS
+WITH b AS (SELECT started_at FROM commercial_validation_baseline WHERE id=1),
+s AS (SELECT sol.*,d.created_at AS doctor_created_at,coalesce(r.classification,'UNVERIFIED') AS classification FROM solicitations sol JOIN doctors d ON d.id=sol.doctor_id LEFT JOIN commercial_validation_review r ON r.doctor_id=d.id CROSS JOIN b WHERE sol.created_at>=b.started_at AND d.created_at>=b.started_at AND coalesce(r.classification,'UNVERIFIED') <> 'TEST'),
+e AS (SELECT a.* FROM attribution_events a CROSS JOIN b WHERE a.created_at>=b.started_at)
+SELECT b.started_at,
+(SELECT count(DISTINCT session_key) FROM e WHERE event_name='page_view') AS sessions,
+(SELECT count(DISTINCT session_key) FROM e WHERE event_name='simulation_started') AS simulation_intents,
+(SELECT count(DISTINCT session_key) FROM e WHERE event_name='anticipation_started') AS anticipation_intents,
+(SELECT count(DISTINCT doctor_id) FROM s) AS candidate_doctors,
+(SELECT count(DISTINCT doctor_id) FROM s WHERE submitted_at IS NOT NULL) AS submitted_doctors,
+(SELECT coalesce(sum(requested_amount_cents),0) FROM s WHERE submitted_at IS NOT NULL) AS submitted_cents,
+(SELECT count(DISTINCT doctor_id) FROM s WHERE classification='EXTERNAL') AS verified_external_doctors,
+(SELECT count(DISTINCT s.id) FROM s WHERE s.classification='EXTERNAL' AND s.submitted_at IS NOT NULL AND s.services_already_performed AND EXISTS(SELECT 1 FROM receivables r WHERE r.solicitation_id=s.id AND r.payer_confirmed) AND NOT EXISTS(SELECT 1 FROM receivables r WHERE r.solicitation_id=s.id AND NOT r.payer_confirmed) AND EXISTS(SELECT 1 FROM documents d WHERE d.solicitation_id=s.id AND d.validation_status='VALID')) AS qualified_requests,
+(SELECT coalesce(sum(s.requested_amount_cents),0) FROM s WHERE s.classification='EXTERNAL' AND s.submitted_at IS NOT NULL AND s.services_already_performed AND EXISTS(SELECT 1 FROM receivables r WHERE r.solicitation_id=s.id AND r.payer_confirmed) AND NOT EXISTS(SELECT 1 FROM receivables r WHERE r.solicitation_id=s.id AND NOT r.payer_confirmed) AND EXISTS(SELECT 1 FROM documents d WHERE d.solicitation_id=s.id AND d.validation_status='VALID')) AS qualified_cents,
+(SELECT count(DISTINCT o.solicitation_id) FROM offers o JOIN s ON s.id=o.solicitation_id WHERE s.classification='EXTERNAL' AND o.accepted_at IS NOT NULL) AS accepted_offers,
+(SELECT count(*) FROM commercial_validation_review WHERE classification='TEST') AS legacy_test_accounts,
+(SELECT count(*) FROM commercial_validation_review WHERE classification='UNVERIFIED') AS unverified_review_accounts
+FROM b;
+    `);
+
     console.log("Migrations and financial integrity rules applied successfully.");
   } finally {
     await pool.end();

@@ -95,12 +95,21 @@ export async function GET() {
       .limit(10),
   ]);
 
+  // Commercial evidence is isolated from historical demo/QA records.
+  // Fail closed: do not substitute raw operational totals when unavailable.
+  const validation = await db.execute(sql`SELECT * FROM commercial_validation_summary`)
+    .then((result) => result.rows[0] ?? null)
+    .catch((error) => {
+      console.error("Commercial validation summary unavailable", error);
+      return null;
+    });
   const receivablesCount = await db
     .select({ count: sql<number>`count(*)::int` })
     .from(receivables);
 
   return NextResponse.json({
     adminUser: auth.session.user,
+    commercialValidation: validation,
     kpis: {
       simulationsCount: simCount[0]?.count ?? 0,
       doctorsCount: doctorsCount[0]?.count ?? 0,

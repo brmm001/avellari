@@ -279,7 +279,7 @@ export function AnticipationFlow({
       days: number,
       dateIso: string,
       payerId?: string | null,
-      persist = true
+      persist = false
     ) => {
       if (cents < 50_000) {
         setSimLoading(false);
@@ -319,6 +319,7 @@ export function AnticipationFlow({
             utmCampaign: utm.utmCampaign ?? null,
             referralCode: utm.referralCode ?? null,
             persist,
+            sessionKey: window.sessionStorage.getItem("av_attr_sid") || null,
           }),
         });
         const data = await res.json();
@@ -389,6 +390,7 @@ export function AnticipationFlow({
       setSimError("Aguarde o cálculo da simulação para prosseguir.");
       return;
     }
+    startSimulation();
     emitPublicAttributionEvent("anticipation_started");
     setFormError(null);
     setStep(2);
@@ -1063,7 +1065,7 @@ export function AnticipationFlow({
             </button>
 
             <p className="mt-3 text-[11px] leading-relaxed text-[#55615D]">
-              Você pode enviar os comprovantes depois. O pedido está sujeito à análise e só vira contrato se você aceitar a oferta.
+              Fase piloto: a simulação e o envio são manifestações de interesse, sem compromisso. A liberação depende de funding disponível, validação dos recebíveis e aprovação do parceiro financeiro; não há garantia de desembolso.
             </p>
           </div>
         </div>
