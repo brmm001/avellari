@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Script from "next/script";
@@ -64,6 +65,48 @@ export function AnalyticsConsent() {
 
   if (isPrivate) return null;
 
+  const slot = bannerVisible && pathname === "/" && typeof document !== "undefined"
+    ? document.getElementById("privacy-choice")
+    : null;
+  const banner = bannerVisible && (
+        <aside
+          aria-label="Preferências de privacidade e cookies"
+          className={slot
+            ? "mt-3 border border-[#12382F]/25 bg-white p-3"
+            : "fixed bottom-4 left-4 right-4 z-50 mx-auto max-w-2xl border border-[#12382F]/25 bg-white p-4 shadow-lg sm:flex sm:items-center sm:justify-between sm:gap-4"}
+        >
+          <p className="text-xs leading-relaxed text-[#55615D]">
+            Utilizamos cookies essenciais e, com sua permissão, medição
+            de navegação{GOOGLE_ADS_ID ? " e dos resultados dos anúncios" : ""}.
+            {GOOGLE_ADS_ID && " Não enviamos dados do formulário nem valores das solicitações para medir conversões."} Consulte
+            nossa{" "}
+            <Link
+              href="/politica-de-privacidade"
+              className="font-semibold text-[#12382F] underline"
+            >
+              Política de Privacidade
+            </Link>
+            .
+          </p>
+          <div className="mt-3 flex flex-wrap shrink-0 gap-2">
+            <button
+              type="button"
+              onClick={() => chooseConsent("denied")}
+              className="border border-[#12382F]/25 px-3 py-1.5 text-xs text-[#12382F]"
+            >
+              Apenas essenciais
+            </button>
+            <button
+              type="button"
+              onClick={() => chooseConsent("granted")}
+              className="bg-[#12382F] px-3.5 py-1.5 text-xs font-semibold text-[#FFFFFF]"
+            >
+              Aceitar medição
+            </button>
+          </div>
+        </aside>
+  );
+
   return (
     <>
       {/* Optional external scripts ONLY after explicit LGPD consent & ONLY on public pages */}
@@ -86,42 +129,7 @@ export function AnalyticsConsent() {
         </>
       )}
 
-      {bannerVisible && (
-        <aside
-          aria-label="Preferências de privacidade e cookies"
-          className="fixed bottom-4 left-4 right-4 z-50 mx-auto max-w-2xl border border-[#12382F]/25 bg-[#FFFFFF] p-4 shadow-lg sm:flex sm:items-center sm:justify-between sm:gap-4"
-        >
-          <p className="text-xs leading-relaxed text-[#55615D]">
-            Utilizamos cookies essenciais e, com sua permissão, medição
-            de navegação{GOOGLE_ADS_ID ? " e dos resultados dos anúncios" : ""}.
-            {GOOGLE_ADS_ID && " Não enviamos dados do formulário nem valores das solicitações para medir conversões."} Consulte
-            nossa{" "}
-            <Link
-              href="/politica-de-privacidade"
-              className="font-semibold text-[#12382F] underline"
-            >
-              Política de Privacidade
-            </Link>
-            .
-          </p>
-          <div className="mt-3 flex shrink-0 gap-2 sm:mt-0">
-            <button
-              type="button"
-              onClick={() => chooseConsent("denied")}
-              className="border border-[#12382F]/25 px-3 py-1.5 text-xs text-[#12382F]"
-            >
-              Apenas essenciais
-            </button>
-            <button
-              type="button"
-              onClick={() => chooseConsent("granted")}
-              className="bg-[#12382F] px-3.5 py-1.5 text-xs font-semibold text-[#FFFFFF]"
-            >
-              Aceitar medição
-            </button>
-          </div>
-        </aside>
-      )}
+      {slot ? createPortal(banner, slot) : banner}
     </>
   );
 }

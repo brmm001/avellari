@@ -109,8 +109,8 @@ export default function HomePage() {
         {/* ================================================================ */}
         {/* HERO — SIMULATOR IMMEDIATELY VISIBLE ABOVE THE FOLD              */}
         {/* ================================================================ */}
-        <section className="mx-auto max-w-6xl px-4 pb-14 pt-6 sm:px-6 lg:px-8 lg:pb-24 lg:pt-14">
-          <div className="grid items-start gap-8 lg:grid-cols-12 lg:gap-12">
+        <section className="mx-auto max-w-6xl px-4 pb-14 pt-3 sm:pt-6 sm:px-6 lg:px-8 lg:pb-24 lg:pt-14">
+          <div className="grid items-start gap-4 sm:gap-8 lg:grid-cols-12 lg:gap-12">
             <div className="lg:col-span-6 lg:pt-5">
               <p className="hidden text-[11px] font-semibold uppercase tracking-[0.2em] text-[#12382F]/75 sm:block">
                 Avellari · Inteligência financeira para médicos
@@ -123,7 +123,7 @@ export default function HomePage() {
                 </span>
               </h1>
 
-              <p className="mt-3 max-w-lg text-sm leading-relaxed text-[#55615D] sm:mt-4 sm:text-base">
+              <p className="hidden sm:block mt-3 max-w-lg text-sm leading-relaxed text-[#55615D] sm:mt-4 sm:text-base">
                 <strong className="font-semibold text-[#171B1D]">
                   12 horas trabalhando. 60 dias esperando?
                 </strong>{" "}
@@ -166,6 +166,7 @@ export default function HomePage() {
 
             <div className="lg:col-span-6">
               <AnticipationFlow />
+              <div id="privacy-choice" />
             </div>
           </div>
         </section>
