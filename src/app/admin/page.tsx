@@ -310,6 +310,7 @@ export default function AdminPanelPage() {
             </h1>
           </div>
           <div className="flex items-center gap-2 text-xs">
+            <Link href="/admin/prospeccao" className="border border-[#12382F]/22 px-3 py-1.5 font-medium text-[#12382F]">Prospecção B2B</Link>
             <button
               type="button"
               onClick={loadAll}
