@@ -163,6 +163,7 @@ export function AnticipationFlow({
   const [uploadedDocs, setUploadedDocs] = useState<UploadedDoc[]>([]);
   const [uploading, setUploading] = useState(false);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [indicativeInterest, setIndicativeInterest] = useState(false);
   const [marketingOptIn, setMarketingOptIn] = useState(false);
 
   // General form state
@@ -319,7 +320,7 @@ export function AnticipationFlow({
             utmCampaign: utm.utmCampaign ?? null,
             referralCode: utm.referralCode ?? null,
             persist,
-            sessionKey: window.sessionStorage.getItem("av_attr_sid") || null,
+            sessionKey: (() => { try { return window.sessionStorage.getItem("av_attr_sid"); } catch { return null; } })(),
           }),
         });
         const data = await res.json();
@@ -384,6 +385,8 @@ export function AnticipationFlow({
     setAmountCents(cents);
     setAmountInput(formatAmountDisplay(cents));
   }
+
+  useEffect(() => { setIndicativeInterest(false); }, [simulation?.netCents, simulation?.nominalCents, simulation?.pricingRuleVersionId]);
 
   function handleStartSolicitation() {
     if (!simulation) {
@@ -658,6 +661,12 @@ export function AnticipationFlow({
           pjLegalName: personType === "PJ" ? pjLegalName || null : null,
           servicesAlreadyPerformed: true,
           acceptedTermsPrivacy: true,
+          indicativeQuote: indicativeInterest && simulation && !simLoading ? {
+            nominalCents: simulation.nominalCents,
+            netCents: simulation.netCents,
+            monthlyRateBps: simulation.monthlyRateBps,
+            pricingRuleVersionId: simulation.pricingRuleVersionId,
+          } : undefined,
           marketingOptIn,
           sendWithoutDocsNow: uploadedDocs.length === 0,
           documentIds: uploadedDocs.map((d) => d.id),
@@ -1642,6 +1651,10 @@ export function AnticipationFlow({
             </div>
           </div>
 
+          <label className="flex cursor-pointer items-start gap-2.5 border border-[#12382F]/15 p-3 text-xs text-[#171B1D]">
+            <input type="checkbox" checked={indicativeInterest} onChange={(e) => setIndicativeInterest(e.target.checked)} className="mt-0.5 accent-[#12382F]" />
+            <span>Tenho interesse em antecipar pelo valor líquido estimado acima, caso haja funding e aprovação. Esta manifestação não constitui contrato nem garante liberação. (Opcional)</span>
+          </label>
           {/* Required Confirmations + Optional Marketing (LGPD compliant) */}
           <div className="space-y-2.5 text-xs text-[#171B1D]">
             <label className="flex cursor-pointer items-start gap-2.5">

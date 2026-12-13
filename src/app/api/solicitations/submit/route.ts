@@ -57,6 +57,12 @@ const submitSchema = z.object({
       message: "Aceite os Termos de Uso e Política de Privacidade para prosseguir.",
     }),
   }),
+  indicativeQuote: z.object({
+    nominalCents: z.number().int().positive(),
+    netCents: z.number().int().positive(),
+    monthlyRateBps: z.number().int().positive(),
+    pricingRuleVersionId: z.string().uuid(),
+  }).optional(),
   marketingOptIn: z.boolean().optional().default(false),
   sendWithoutDocsNow: z.boolean().optional().default(false),
   documentIds: z.array(z.string().uuid()).optional().default([]),
@@ -552,6 +558,13 @@ export async function POST(request: Request) {
         requestedAmountCents: submittedSol.requestedAmountCents,
         estimatedNetCents: submittedSol.estimatedNetCents,
         riskLevel: riskSummary.riskLevel,
+        indicativePriceAccepted: Boolean(data.indicativeQuote &&
+          data.indicativeQuote.nominalCents === pricing.nominalCents &&
+          data.indicativeQuote.netCents === pricing.netCents &&
+          data.indicativeQuote.monthlyRateBps === pricing.monthlyRateBps &&
+          data.indicativeQuote.pricingRuleVersionId === pricing.pricingRuleVersionId),
+        indicativePriceRateBps: pricing.monthlyRateBps,
+        indicativePriceVersionId: pricing.pricingRuleVersionId,
       },
     });
 

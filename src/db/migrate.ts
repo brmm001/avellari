@@ -98,7 +98,9 @@ SELECT b.started_at,
 (SELECT coalesce(sum(s.requested_amount_cents),0) FROM s WHERE s.classification='EXTERNAL' AND s.submitted_at IS NOT NULL AND s.services_already_performed AND EXISTS(SELECT 1 FROM receivables r WHERE r.solicitation_id=s.id AND r.payer_confirmed) AND NOT EXISTS(SELECT 1 FROM receivables r WHERE r.solicitation_id=s.id AND NOT r.payer_confirmed) AND EXISTS(SELECT 1 FROM documents d WHERE d.solicitation_id=s.id AND d.validation_status='VALID')) AS qualified_cents,
 (SELECT count(DISTINCT o.solicitation_id) FROM offers o JOIN s ON s.id=o.solicitation_id WHERE s.classification='EXTERNAL' AND o.accepted_at IS NOT NULL) AS accepted_offers,
 (SELECT count(*) FROM commercial_validation_review WHERE classification='TEST') AS legacy_test_accounts,
-(SELECT count(*) FROM commercial_validation_review WHERE classification='UNVERIFIED') AS unverified_review_accounts
+(SELECT count(*) FROM commercial_validation_review WHERE classification='UNVERIFIED') AS unverified_review_accounts,
+(SELECT count(DISTINCT s.id) FROM s JOIN audit_logs a ON a.entity_id=s.id::text AND a.entity_type='SOLICITATION' AND a.action='SOLICITATION_SUBMITTED' WHERE a.after_json->>'indicativePriceAccepted'='true') AS indicative_interest_requests,
+(SELECT count(DISTINCT s.id) FROM s JOIN audit_logs a ON a.entity_id=s.id::text AND a.entity_type='SOLICITATION' AND a.action='SOLICITATION_SUBMITTED' WHERE s.classification='EXTERNAL' AND a.after_json->>'indicativePriceAccepted'='true') AS indicative_interest_external
 FROM b;
     `);
 
