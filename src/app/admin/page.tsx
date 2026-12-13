@@ -117,6 +117,24 @@ interface SolicitationCard {
 
 interface OverviewPayload {
   adminUser: { fullName: string; email: string; role: string };
+  commercialValidation?: {
+    started_at: string;
+    sessions: string | number;
+    simulation_intents: string | number;
+    anticipation_intents: string | number;
+    candidate_doctors: string | number;
+    submitted_doctors: string | number;
+    submitted_cents: string | number;
+    verified_external_doctors: string | number;
+    qualified_requests: string | number;
+    qualified_cents: string | number;
+    accepted_offers: string | number;
+    indicative_interest_requests?: string | number;
+    indicative_interest_external?: string | number;
+    legacy_test_accounts: string | number;
+    unverified_review_accounts: string | number;
+  } | null;
+  commercialReviewQueue?: Array<{doctor_id:string; protocol:string; classification:string; crm_verification_status:string}>;
   kpis: {
     simulationsCount: number;
     doctorsCount: number;
@@ -138,6 +156,20 @@ export default function AdminPanelPage() {
   const [authState, setAuthState] = useState<"OK" | "LOGIN" | "MFA">("OK");
 
   const [overview, setOverview] = useState<OverviewPayload | null>(null);
+  const [reviewEvidence, setReviewEvidence] = useState<Record<string,string>>({});
+  const [reviewFeedback, setReviewFeedback] = useState("");
+  async function classifyCommercialDoctor(doctorId:string, classification:string) {
+    const evidence = (reviewEvidence[doctorId] || "").trim();
+    if (evidence.length < 12) { setReviewFeedback("Informe uma evidência verificável (mínimo 12 caracteres)."); return; }
+    try {
+      const response = await fetch("/api/admin/overview",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({doctorId,classification,evidence})});
+      const result = await response.json();
+      if (!response.ok) { setReviewFeedback(result.error || "Falha na revisão."); return; }
+      setReviewFeedback("Classificação registrada.");
+      const updated = await fetch("/api/admin/overview");
+      if (updated.ok) setOverview(await updated.json());
+    } catch { setReviewFeedback("Falha na conexão."); }
+  }
   const [solicitations, setSolicitations] = useState<SolicitationCard[]>([]);
   const [admins, setAdmins] = useState<Array<{ id: string; fullName: string; role: string }>>([]);
   const [entities, setEntities] = useState<EntitiesPayload | null>(null);
@@ -332,10 +364,57 @@ export default function AdminPanelPage() {
               {/* VISÃO GERAL */}
               {section === "visao-geral" && overview && (
                 <div className="space-y-6">
+                  <div className="border border-[#12382F]/20 bg-white p-5">
+                    <h2 className="font-semibold text-[#12382F]">Validação comercial — FIDC</h2>
+                    {overview.commercialValidation ? (
+                      <>
+                        <p className="mt-1 text-xs text-[#55615D]">
+                          Nova base desde {new Date(overview.commercialValidation.started_at).toLocaleString("pt-BR", {timeZone:"America/Sao_Paulo"})}. Registros anteriores e testes não entram nesta validação. Sessões podem incluir robôs e acessos internos.
+                        </p>
+                        <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
+                          {[
+                            ["Sessões observadas", overview.commercialValidation.sessions],
+                            ["Interações com simulador", overview.commercialValidation.simulation_intents],
+                            ["Inícios de solicitação", overview.commercialValidation.anticipation_intents],
+                            ["Médicos candidatos (não verificados)", overview.commercialValidation.candidate_doctors],
+                            ["Médicos com pedido enviado", overview.commercialValidation.submitted_doctors],
+                            ["Volume solicitado (não verificado)", formatBRL(Number(overview.commercialValidation.submitted_cents))],
+                            ["Médicos externos verificados", overview.commercialValidation.verified_external_doctors],
+                            ["Pedidos qualificados", overview.commercialValidation.qualified_requests],
+                            ["Volume qualificado", formatBRL(Number(overview.commercialValidation.qualified_cents))],
+                            ["Interesse indicativo com preço conferido", overview.commercialValidation.indicative_interest_requests ?? 0],
+                            ["Interesse indicativo de externos", overview.commercialValidation.indicative_interest_external ?? 0],
+                            ["Ofertas aceitas por externos", overview.commercialValidation.accepted_offers],
+                          ].map(([label, value]) => (
+                            <div key={label} className="border border-[#12382F]/10 p-3">
+                              <p className="text-xs text-[#55615D]">{label}</p>
+                              <p className="mt-1 text-xl font-semibold text-[#12382F]">{value}</p>
+                            </div>
+                          ))}
+                        </div>
+                        <p className="mt-3 text-xs text-[#55615D]">Contas de teste segregadas: {overview.commercialValidation.legacy_test_accounts}. Contas em revisão: {overview.commercialValidation.unverified_review_accounts}. Volume qualificado exige origem externa confirmada, pedido enviado, serviço realizado e comprovação documental e do pagador. Não representa carteira financiada.</p>
+                      </>
+                    ) : <p className="mt-2 text-sm text-amber-800">Base comercial indisponível. Não utilizar totais históricos para o FIDC.</p>}
+                  </div>
+                  <div className="border border-[#12382F]/15 bg-white p-5 text-xs">
+                    <h2 className="font-semibold text-[#12382F]">Revisão de origem comercial</h2>
+                    <p className="mt-1 text-[#55615D]">Classifique como externo somente após confirmar origem e identidade, com evidência. Não inclua CPF ou dados bancários na justificativa.</p>
+                    {reviewFeedback && <p role="status" className="mt-2">{reviewFeedback}</p>}
+                    {(overview.commercialReviewQueue || []).map(candidate => (
+                      <div key={candidate.doctor_id} className="mt-3 border-t border-[#12382F]/15 pt-3">
+                        <p>Protocolo {candidate.protocol} · {candidate.classification} · CRM {candidate.crm_verification_status}</p>
+                        <input className="mt-2 w-full border border-[#12382F]/20 p-2" placeholder="Evidência da classificação" value={reviewEvidence[candidate.doctor_id] || ""} onChange={e => setReviewEvidence(p => ({...p,[candidate.doctor_id]:e.target.value}))} />
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          {[["EXTERNAL","Confirmar externo"],["TEST","Marcar teste"],["UNVERIFIED","Não verificado"]].map(([classification,label]) => <button key={classification} type="button" className="border border-[#12382F]/25 px-3 py-2" onClick={() => classifyCommercialDoctor(candidate.doctor_id,classification)}>{label}</button>)}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="border-l-2 border-amber-700 bg-white px-4 py-3 text-xs text-[#55615D]">Atenção: os indicadores operacionais históricos abaixo incluem testes e demonstrações. Não representam demanda externa validada.</p>
                   <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     <div className="border border-[#12382F]/14 bg-[#FFFFFF] p-5">
                       <span className="text-[11px] uppercase tracking-[0.12em] text-[#55615D]">
-                        Simulações realizadas
+                        Registros de simulação (histórico)
                       </span>
                       <p className="font-editorial mt-1 text-3xl font-semibold text-[#12382F]">
                         {overview.kpis.simulationsCount}
