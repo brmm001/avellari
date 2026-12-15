@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { ProposalContact } from "@/components/ProposalContact";
 import {
   ArrowLeft,
   ArrowRight,
@@ -177,7 +178,7 @@ export function AnticipationFlow({
   const amountInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const simAbortRef = useRef<AbortController | null>(null);
-  const [interacted, setInteracted] = useState(false);
+  const simStartedFiredRef = useRef(false);
   const identificationStarted = useRef(false);
   const simCompletedFiredRef = useRef(false);
 
@@ -344,28 +345,27 @@ export function AnticipationFlow({
     [utm]
   );
 
-  useEffect(() => {
-    // Keep the quote (including its ID) when moving to identification.
-    if (step !== 1) return;
-    setSimLoading(true);
-    const t = setTimeout(() => {
-      runSimulation(amountCents, dateMode, termDays, exactDate, null, interacted);
-    }, 150);
-    return () => {
-      clearTimeout(t);
-      simAbortRef.current?.abort();
-    };
-  }, [amountCents, dateMode, termDays, exactDate, runSimulation, step, interacted]);
+  useEffect(() => () => simAbortRef.current?.abort(), []);
+
+  function invalidateQuote() {
+    simAbortRef.current?.abort();
+    setSimulation(null);
+    setSimError(null);
+    setSimLoading(false);
+  }
 
   function startSimulation() {
-    if (!interacted) {
-      setInteracted(true);
+    if (simLoading) return;
+    if (!simStartedFiredRef.current) {
+      simStartedFiredRef.current = true;
       emitPublicAttributionEvent("simulation_started");
     }
+    setSimulation(null);
+    void runSimulation(amountCents, dateMode, termDays, exactDate);
   }
 
   function handleAmountChange(raw: string) {
-    startSimulation();
+    invalidateQuote();
     // Allow natural Brazilian typing: "5000", "5.000", "5.000,50", "5000,50"
     const sanitized = raw.replace(/[^\d.,]/g, "");
     setAmountInput(sanitized);
@@ -379,16 +379,18 @@ export function AnticipationFlow({
   }
 
   function selectPresetAmount(cents: number) {
-    startSimulation();
+    invalidateQuote();
     setAmountCents(cents);
     setAmountInput(formatAmountDisplay(cents));
   }
 
-  function handleStartSolicitation() {
+  function handleStartSolicitation(name: string, phone: string) {
     if (!simulation) {
       setSimError("Aguarde o cálculo da simulação para prosseguir.");
       return;
     }
+    setFullName(name);
+    setWhatsapp(formatPhoneInput(phone));
     emitPublicAttributionEvent("anticipation_started");
     setFormError(null);
     setStep(2);
@@ -798,6 +800,9 @@ export function AnticipationFlow({
           <button
             type="button"
             onClick={() => {
+              invalidateQuote();
+              setFullName("");
+              setWhatsapp("");
               setConfirmation(null);
               setDraftId(null);
               setUploadedDocs([]);
@@ -925,7 +930,7 @@ export function AnticipationFlow({
               <button
                 type="button"
                 onClick={() => {
-                  startSimulation();
+                  invalidateQuote();
                   setDateMode((m) => (m === "preset" ? "exact" : "preset"));
                 }}
                 className="text-xs font-medium text-[#12382F] underline underline-offset-4"
@@ -943,7 +948,7 @@ export function AnticipationFlow({
                       key={days}
                       type="button"
                       onClick={() => {
-                        startSimulation();
+                        invalidateQuote();
                         setTermDays(days);
                         setExactDate(addDaysISO(days));
                       }}
@@ -965,7 +970,7 @@ export function AnticipationFlow({
                   value={exactDate}
                   min={addDaysISO(5)}
                   max={addDaysISO(120)}
-                  onChange={(e) => { startSimulation(); setExactDate(e.target.value); }}
+                  onChange={(e) => { invalidateQuote(); setExactDate(e.target.value); }}
                   className="w-full border border-[#12382F]/22 bg-[#FFFFFF] px-3.5 py-2.5 text-sm text-[#171B1D]"
                 />
               </div>
@@ -974,6 +979,16 @@ export function AnticipationFlow({
 
           {/* Live Backend Calculation Breakdown */}
           <div className="mt-4 sm:mt-6 sm:border-t sm:border-[#12382F]/12 sm:pt-5">
+            {!simulation && (
+              <button
+                type="button"
+                onClick={startSimulation}
+                disabled={simLoading}
+                className="mb-3 w-full bg-[#12382F] px-4 py-3 text-sm font-semibold text-white disabled:opacity-60"
+              >
+                {simLoading ? "Calculando…" : "Simular antecipação"}
+              </button>
+            )}
             {simError ? (
               <p className="border-l-2 border-red-700 bg-red-50 px-3 py-2 text-xs text-red-800">
                 {simError}
@@ -981,7 +996,7 @@ export function AnticipationFlow({
             ) : simulation ? (
               <div>
                 {/* Absolute Visual Spotlight on Net Value */}
-                <div aria-live="polite" aria-busy={simLoading} className="border border-[#12382F]/15 bg-[#F4F1EA] px-4 py-3">
+                <div data-clarity-mask="true" aria-live="polite" aria-busy={simLoading} className="border border-[#12382F]/15 bg-[#F4F1EA] px-4 py-3">
                   <p className="mb-2 flex flex-wrap justify-between gap-1 border-b border-[#12382F]/15 pb-2 text-xs text-[#55615D]">
                     <span>Sem antecipar · {formatDateBR(simulation.expectedPaymentDate)}</span>
                     <strong className="tabular-nums">{formatBRL(simulation.nominalCents)}</strong>
@@ -1004,12 +1019,12 @@ export function AnticipationFlow({
                     Custo total estimado em {simulation.termDays} dias: {formatBRL(simulation.totalCostCents)}
                   </p>
                 </div>
+                <ProposalContact utm={utm} onContinue={handleStartSolicitation} />
               </div>
             ) : (
-              <div className="flex items-center gap-2 py-6 text-xs text-[#55615D]">
-                <Loader2 className="h-4 w-4 animate-spin text-[#12382F]" />
-                Calculando com as condições vigentes...
-              </div>
+              <p className="text-xs text-[#55615D]" aria-live="polite">
+                {simLoading ? "Calculando com as condições vigentes…" : "Veja o valor líquido estimado sem cadastro."}
+              </p>
             )}
 
             {simulation && !simError && (
@@ -1052,19 +1067,6 @@ export function AnticipationFlow({
 
               </details>
             )}
-            <button
-              type="button"
-              onClick={handleStartSolicitation}
-              disabled={!simulation || simLoading || Boolean(simError)}
-              className="mt-3 flex w-full items-center justify-center gap-2 bg-[#12382F] px-6 py-4 text-sm font-semibold tracking-[0.01em] text-[#FFFFFF] transition-colors hover:bg-[#0B241E] disabled:opacity-50"
-            >
-              Solicitar antecipação
-              <ArrowRight className="h-4 w-4" />
-            </button>
-
-            <p className="mt-3 text-[11px] leading-relaxed text-[#55615D]">
-              Você pode enviar os comprovantes depois. O pedido está sujeito à análise e só vira contrato se você aceitar a oferta.
-            </p>
           </div>
         </div>
       )}

@@ -2,6 +2,8 @@ export const ALLOWED_PUBLIC_EVENTS = [
   "page_view",
   "simulation_started",
   "simulation_completed",
+  "proposal_contact_opened",
+  "proposal_requested",
   "anticipation_started",
   "identification_started",
   "identification_invalid",
