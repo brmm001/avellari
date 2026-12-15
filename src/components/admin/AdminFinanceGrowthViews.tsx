@@ -469,17 +469,17 @@ export function AdminFinanceGrowthViews({
                   <div>
                     <p className="font-semibold text-[#171B1D]">
                       {l.fullName} {l.crmUf ? `(CRM/${l.crmUf})` : ""} ·{" "}
-                      <span className="text-[#12382F]">{l.stage === "INSTITUTION" ? "Credenciamento de empresa" : l.stage}</span>
+                      <span className="text-[#12382F]">{l.stage === "INSTITUTION" ? "Credenciamento de empresa" : l.stage === "PROPOSAL_REQUESTED" ? "Pedido de proposta" : l.stage}</span>
                     </p>
                     <p className="text-[#55615D]">
                       {l.email || "—"} · {l.whatsapp || "—"} · Origem:{" "}
                       {l.utmSource || "Direto"}
                     </p>
                   </div>
-                  {l.stage === "INSTITUTION" ? <div>
+                  {(l.stage === "INSTITUTION" || l.stage === "PROPOSAL_REQUESTED") ? <div>
                     <p>{l.notes}</p>
                     <p>{l.utmCampaign} · {new Date(l.updatedAt).toLocaleDateString("pt-BR")}</p>
-                    {l.whatsapp && <a className="underline font-semibold" target="_blank" rel="noopener noreferrer" href={"https://wa.me/55"+l.whatsapp.replace(/\D/g,"")}>Abrir WhatsApp da empresa</a>}
+                    {l.whatsapp && <a className="underline font-semibold" target="_blank" rel="noopener noreferrer" href={"https://wa.me/55"+l.whatsapp.replace(/\D/g,"")}>{l.stage === "INSTITUTION" ? "Abrir WhatsApp da empresa" : "Abrir WhatsApp do contato"}</a>}
                   </div> : (<div className="flex flex-wrap gap-1.5">
                     <button
                       type="button"
